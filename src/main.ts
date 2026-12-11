@@ -1,0 +1,193 @@
+import './ui/hud.css'
+import './ui/panels.css'
+import { World } from './game/world'
+import { Game } from './game/simulation'
+import type { Item } from './game/items'
+import { loadRun, storeRun } from './game/save'
+import { AudioEngine } from './audio'
+import { Input } from './input'
+import { View } from './render/view'
+import { Hud, $ } from './ui/hud'
+import { Panels, type Page } from './ui/panels'
+import { Effects } from './ui/effects'
+
+const world = new World()
+const game = new Game(world, loadRun(world))
+// Leave a restored survivor safe until the first movement, attack, or interaction.
+let resuming = game.state.started && !game.dead
+if (resuming) game.state.started = false
+const view = new View($('#world'), world)
+const hud = new Hud(game, view)
+const effects = new Effects(game, view)
+const panels = new Panels(game, hud)
+const audio = new AudioEngine()
+const input = new Input(view, game, {
+  gesture: () => audio.start(),
+  command,
+  paused: () => !!panels.page || !view.ready,
+  blur: () => {
+    if (!panels.page && game.state.started) {
+      panels.show('pause')
+      save()
+    }
+  },
+})
+let time = 0,
+  ambient = 0,
+  last = 0,
+  requested = false,
+  saveError = false
+function save(manual = false) {
+  if (!storeRun(game.state)) {
+    if (!saveError || manual) hud.notice('浏览器无法保存进度，请允许本地存储', true)
+    saveError = true
+  } else if (manual) hud.saved()
+}
+function command(raw: string) {
+  const [id, arg] = raw.split(':')
+  const prev = panels.page
+  if (game.dead && !['close', 'escape', 'restart', 'confirm'].includes(id)) return
+  if (prev === 'restart' && !['close', 'escape', 'confirm'].includes(id)) return
+  switch (id) {
+    case 'confirm':
+      if (prev !== 'restart') return
+      game.restart()
+      resuming = false
+      panels.reset()
+      effects.reset()
+      input.clear()
+      view.reset()
+      time = ambient = 0
+      save(true)
+      break
+    case 'escape':
+    case 'pause':
+      if (prev) panels.hide()
+      else panels.show('pause')
+      break
+    case 'close':
+      panels.hide()
+      break
+    case 'enter':
+      if (prev === 'loot') panels.do('take', arg as Item)
+      else if (prev === 'pause') panels.hide()
+      break
+    case 'interact':
+      if (prev === 'loot') panels.do('take', arg as Item)
+      else if (!prev) game.interact()
+      break
+    case 'save':
+      save(true)
+      break
+    case 'sound':
+      audio.toggle()
+      panels.muted = audio.muted
+      hud.soundIcon(!audio.muted)
+      panels.render()
+      break
+    case 'crouch':
+      if (!prev) {
+        input.cancelSprint()
+        game.toggleCrouch()
+      }
+      break
+    case 'use':
+      if (!prev || prev === 'bag') panels.do(id, arg as Item)
+      break
+    case 'bag':
+    case 'craft':
+    case 'map':
+    case 'journal':
+    case 'help':
+    case 'restart':
+      panels.switch(id as Page)
+      break
+    default:
+      panels.do(id, arg as Item)
+  }
+  if (panels.page) input.clear()
+  if (prev !== panels.page) audio.play('click')
+  events()
+  requested = true
+}
+function events() {
+  for (const e of game.events.splice(0)) {
+    switch (e.type) {
+      case 'notice':
+        hud.notice(e.text, e.negative, e.icon)
+        break
+      case 'sound':
+        audio.play(e.name, e.pan)
+        break
+      case 'damage':
+        effects.hit(e.point, e.value, e.hero)
+        break
+      case 'sleep':
+      case 'loot':
+      case 'gate':
+      case 'radio':
+        panels.show(e.type, e.site)
+        input.clear()
+        break
+      case 'dead':
+      case 'success':
+        panels.show(e.type)
+        input.clear()
+        save()
+        break
+      case 'save':
+        save()
+        break
+    }
+  }
+}
+function frame(now: number) {
+  const dt = last ? Math.min(0.12, Math.max(0.001, (now - last) / 1000)) : 0.016
+  if (!panels.page || requested || !view.ready) {
+    if (!panels.page && view.ready) {
+      time += dt
+      game.tick(dt, input.read())
+      events()
+    }
+    if ((ambient -= dt) < 0) {
+      audio.weather(game.rain, game.night, time)
+      ambient = 1
+    }
+    view.update(game, dt, time)
+    if (view.ready) {
+      document.getElementById('loading')?.remove()
+      if (resuming) {
+        resuming = false
+        hud.notice('进度已恢复，移动或攻击继续生存')
+      }
+    }
+    effects.draw(dt)
+    hud.update(dt)
+    requested = false
+  }
+  last = now
+  requestAnimationFrame(frame)
+}
+window.addEventListener('resize', () => {
+  view.resize()
+  effects.resize()
+  hud.map.draw()
+  requested = true
+})
+window.addEventListener('pagehide', () => save())
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    input.clear()
+    if (!panels.page && game.state.started) panels.show('pause')
+    save()
+  }
+  audio.suspend(document.hidden)
+  last = 0
+})
+panels.muted = audio.muted
+hud.soundIcon(!audio.muted)
+if (game.dead) panels.show('dead')
+if (import.meta.env.DEV && location.search.includes('inspect'))
+  Object.assign(window, { game, view, hud, panels, input, command })
+requested = true
+frame(performance.now())

@@ -1,0 +1,97 @@
+import { infectedTypes, type Run } from './state'
+import type { Point } from './math'
+import type { World } from './world'
+import { items, type Bag } from './items'
+const KEY = 'pinefall.save.v1'
+const AUDIO = 'pinefall.mute'
+const point = (p: Point) => Number.isFinite(p?.x) && Number.isFinite(p?.z)
+const text = (s: string) => typeof s === 'string' && !/[<>]/.test(s)
+const bag = (b: Bag) =>
+  !!b &&
+  typeof b === 'object' &&
+  !Array.isArray(b) &&
+  Object.entries(b).every(([id, n]) => Object.hasOwn(items, id) && Number.isSafeInteger(n) && n > 0)
+
+// Saves are read before the first frame. Ignore partial or incompatible records
+// instead of leaving a broken scene on the loading screen.
+export function decodeRun(raw: string, world: World): Run | undefined {
+  try {
+    const s: Run = JSON.parse(raw)
+    const p = s.player
+    if (s.version !== 1 || !point(p) || !bag(p.bag) || !p.bag.axe || !p.bag.light) return
+    if (
+      ![
+        p.hp,
+        p.energy,
+        p.food,
+        p.water,
+        p.durability,
+        p.yaw,
+        p.bleed,
+        p.hurt,
+        p.cooldown,
+        p.swing,
+        p.stride,
+        p.walk,
+        s.clock,
+        s.elapsed,
+        s.kills,
+        s.signal,
+        s.next,
+        s.looted,
+        s.lastDrop,
+      ].every(Number.isFinite)
+    )
+      return
+    if (s.mark && !point(s.mark)) return
+    if (!Array.isArray(s.history) || !s.history.every(text) || !text(s.cause)) return
+    if (!s.stocks || !Object.values(s.stocks).every(bag)) return
+    if (
+      !Array.isArray(s.extra) ||
+      !s.extra.every((site) => point(site) && text(site.label) && text(site.id) && bag(site.stock))
+    )
+      return
+    if (
+      !Array.isArray(s.enemies) ||
+      !s.enemies.every(
+        (e) =>
+          point(e) &&
+          point(e.target) &&
+          Number.isInteger(e.skin) &&
+          infectedTypes[e.skin] &&
+          Number.isFinite(e.hp),
+      )
+    )
+      return
+    for (const [id, hp] of Object.entries(s.walls ?? {})) {
+      if (world.sites.get(id)?.kind !== 'gate' || !Number.isFinite(hp) || hp <= 0) return
+    }
+    return s
+  } catch {
+    return undefined
+  }
+}
+export function loadRun(world: World): Run | undefined {
+  try {
+    const raw = localStorage.getItem(KEY)
+    return raw ? decodeRun(raw, world) : undefined
+  } catch {
+    return undefined
+  }
+}
+export function storeRun(data: Run) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data))
+    return true
+  } catch {
+    return false
+  }
+}
+export function soundPref(muted?: boolean) {
+  try {
+    if (muted !== undefined) localStorage.setItem(AUDIO, muted ? '1' : '0')
+    return localStorage.getItem(AUDIO) === '1'
+  } catch {
+    return !!muted
+  }
+}

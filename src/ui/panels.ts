@@ -1,0 +1,335 @@
+import { canDrop, contents, count, items, recipes, type Item } from '../game/items'
+import { START, MAX_AXE, timeText } from '../game/state'
+import { type Game } from '../game/simulation'
+import { district, type Site } from '../game/world'
+import { $, Hud, keycap, tabs } from './hud'
+import { icon, sprite, type Icon } from './icons'
+
+export type Page =
+  | 'bag'
+  | 'craft'
+  | 'journal'
+  | 'map'
+  | 'loot'
+  | 'pause'
+  | 'sleep'
+  | 'gate'
+  | 'radio'
+  | 'help'
+  | 'dead'
+  | 'success'
+  | 'restart'
+const usable: Item[] = ['axe', 'light', 'water', 'bandage', 'can', 'kit', 'fire']
+const navs: Page[] = ['bag', 'craft', 'journal', 'map']
+const action = (key: string, name: string, symbol?: Icon, extra = '') =>
+  `<button data-action="${key}" class="action ${extra}">${symbol ? icon(symbol, 18) : ''}${name}</button>`
+const close = `<button class="close" data-action="close" aria-label="关闭">${icon('close', 21)}</button>`
+const header = (sym: Icon, title: string) => `<h2>${icon(sym, 24)}${title}</h2>`
+const goals = [
+  ['radio', '在便利店前的补给箱寻找对讲机'],
+  ['battery', '在汽修厂内的工具箱寻找蓄电池'],
+  ['fuse', '在西区诊所内寻找备用保险丝'],
+  ['active', '前往北岭广播站，启动控制台'],
+  ['won', '守住广播站，完成 60 秒信号传输'],
+] as const
+const help = [
+  ['W A S D', '移动', '手机上拖动左侧摇杆移动'],
+  ['Shift', '奔跑', '消耗体力，动静会引来感染者'],
+  ['C', '潜行', '切换蹲行，缩短感染者的感知距离'],
+  ['鼠标左键', '定向攻击', '朝指针方向挥击，可按住连击'],
+  ['Space', '自动瞄准', '攻击范围内最近的感染者'],
+  ['E', '互动 / 全部拿取', '靠近物资、床铺、营火或水井使用'],
+  ['1 – 5', '快捷栏', '收放消防斧、包扎、喝水、进食、照明'],
+  ['B / Tab', '背包', '使用、丢下物品或查看状态'],
+  ['K', '制作', '制作绷带、修理装备、搭建营地'],
+  ['M', '区域地图', '拖动浏览，点击设置或移除标记'],
+  ['J', '生存日志', '查看任务线索和生存记录'],
+  ['滚轮', '调整视角', '拉近或拉远镜头、缩放地图'],
+  ['H', '查看操作', '手机可点击右上角的暂停键查看指南'],
+  ['Esc', '暂停 / 返回', '在暂停菜单中手动存档或重新开始'],
+]
+export class Panels {
+  page?: Page
+  site?: Site
+  private selected: Item = 'axe'
+  private recipe: Item = 'fire'
+  private overlay: HTMLElement
+  private previous?: Page
+  muted = false
+  constructor(
+    private g: Game,
+    private hud: Hud,
+  ) {
+    this.overlay = $('#overlay')
+  }
+  show(page: Page, site?: Site) {
+    if (this.g.dead && page !== 'dead' && page !== 'restart') return
+    if (page === 'help' || page === 'restart') this.previous = this.page
+    if (this.page !== page) $('#notices').replaceChildren()
+    this.page = page
+    if (site) this.site = site
+    this.render()
+  }
+  reset() {
+    this.selected = 'axe'
+    this.recipe = 'fire'
+    this.previous = this.page = undefined
+    $('#notices').replaceChildren()
+    this.hide()
+  }
+  hide() {
+    if (this.page === 'dead') return
+    if (this.page === 'restart' || (this.page === 'help' && this.previous === 'pause')) {
+      this.show(this.g.dead ? 'dead' : 'pause')
+      return
+    }
+    this.page = undefined
+    this.site = undefined
+    this.overlay.hidden = true
+    this.overlay.replaceChildren()
+    this.hud.update(0.2)
+  }
+  switch(page: Page) {
+    if (this.page === page) this.hide()
+    else this.show(page)
+  }
+  private stats() {
+    const s = this.g.state
+    return `<div class="stats">
+      <span>生存时长<b>${timeText(s.clock - START)}</b></span>
+      <span>击倒感染者<b>${s.kills}</b></span>
+      <span>搜寻地点<b>${s.looted}</b></span>
+    </div>`
+  }
+  private burden() {
+    const g = this.g
+    return `<div class="load"><span>负重 &nbsp; <strong>${g.weight.toFixed(1)}</strong> / ${g.limit} kg</span><i><b style="width:${(100 * g.weight) / g.limit}%"></b></i></div>`
+  }
+  private bag() {
+    const g = this.g
+    if (!g.bag[this.selected]) this.selected = contents(g.bag)[0]
+    const selected = this.selected,
+      it = items[selected]
+    const boxes = contents(g.bag).map((id) => {
+      const info = items[id]
+      return `<button class="supply ${selected === id ? 'chosen' : ''}" data-action="select:${id}">
+       ${sprite(info.icon)}<small>${info.name}</small>${count(g.bag, id) > 1 ? '<b>×' + count(g.bag, id) + '</b>' : ''}
+      </button>`
+    })
+    while (boxes.length < 12) boxes.push('<div class="supply blank"></div>')
+    const equipped = (selected === 'axe' && g.p.armed) || (selected === 'light' && g.p.light)
+    const useName =
+      selected === 'axe'
+        ? equipped
+          ? '收起'
+          : '装备'
+        : selected === 'light'
+          ? equipped
+            ? '关闭'
+            : '打开'
+          : selected === 'fire'
+            ? '搭建营地'
+            : '使用'
+    return `<div class="split bagBody">
+      <section><div class="line">${header('bag', '随身物品')}${this.burden()}</div>
+      <div class="supplies">${boxes.join('')}</div></section>
+      <aside class="details">${sprite(it.icon)}
+      <h3>${it.name}</h3>
+      <small>${it.weight > 0 ? it.weight + ' kg / 件' : selected === 'pack' ? '已装备' : '任务物品'}${selected === 'axe' ? '　耐久 ' + g.p.durability + ' / ' + MAX_AXE : ''}</small>
+      <p>${it.desc}</p>
+      <div class="line">${usable.includes(selected) ? action('use:' + selected, useName, 'check', 'primary') : ''}
+        ${canDrop(selected) ? action('drop:' + selected, g.indoors ? '存放' : '丢下') : ''}</div>
+      </aside></div>
+      <div class="conditionLine">${[
+        ['heart', '生命', g.p.hp],
+        ['energy', '体力', g.p.energy],
+        ['food', '饱食度', g.p.food],
+        ['water', '水分', g.p.water],
+      ]
+        .map(
+          ([sym, label, value]) => `<span>${icon(sym as Icon, 17)}${label} <b>${Math.ceil(+value)}</b></span>`,
+        )
+        .join('')}</div>`
+  }
+  private craft() {
+    const g = this.g
+    const list = recipes
+      .map(({ item }) => {
+        const it = items[item],
+          error = g.craftError(item)
+        return `<button class="row ${this.recipe === item ? 'chosen' : ''}" data-action="recipe:${item}">${sprite(it.icon)}<span>${it.name}</span>
+      <small class="${error ? '' : 'ok'}">${error || '可制作'}</small></button>`
+      })
+      .join('')
+    const id = this.recipe,
+      it = items[id],
+      cost = recipes.find((r) => r.item === id)!.cost,
+      error = g.craftError(id)
+    return `<div class="split craftBody"><section>${header('craft', '野外制作')}<div class="rows">${list}</div></section>
+      <aside class="details">${sprite(it.icon)}<h3>${it.name}</h3><p>${it.desc}</p>
+        <div class="cost">${contents(cost)
+          .map(
+            (k) =>
+              `<span>${sprite(items[k].icon)}${items[k].name} <b class="${count(g.bag, k) >= count(cost, k) ? 'ok' : 'lack'}">${count(g.bag, k)} / ${cost[k]}</b></span>`,
+          )
+          .join('')}</div>
+        <div class="line">${error ? `<button disabled class="action">${error}</button>` : action('make:' + id, id === 'repair' ? '修理' : '制作', 'craft', 'primary')}</div>
+      </aside></div>`
+  }
+  private loot() {
+    const site = this.site!,
+      stock = this.g.loot(site)
+    return `${header('pack', site.label)}${this.burden()}
+      <div class="rows">${contents(stock)
+        .map(
+          (id) => `
+        <button class="row" data-action="take:${id}">${sprite(items[id].icon)}<span>${items[id].name} × ${stock[id]}</span><small>拿取</small>${icon('arrow', 16)}</button>`,
+        )
+        .join('')}</div>
+      <div class="line">${action('close', '离开')}${action('take', keycap('E') + '全部拿取', undefined, 'primary')}</div>`
+  }
+  private journal() {
+    return `<div class="split"><section>${header('tower', '最后的信号')}
+      <p>松溪镇的广播已经沉寂了一个月。找到备用电源和保险丝，试试北岭那座旧广播站，也许还有人在听。</p>
+      <div class="task-list">${goals
+        .map(([key, title]) => {
+          const done =
+            key === 'won' || key === 'active' ? this.g.state[key] || this.g.state.won : this.g.bag[key]
+          return `<div class="${done ? 'done' : ''}">${icon(done ? 'check' : 'task', 18)}${title}</div>`
+        })
+        .join('')}</div><div class="line">${action('map', '查看地图', 'map', 'primary')}</div></section>
+      <aside><h3>生存记录</h3><div class="log">${this.g.state.history.map((i) => '<p>' + i + '</p>').join('') || '<p>第 1 天  16:20   抵达松溪镇</p>'}</div>
+      <h3>生存贴士</h3><p>木料堆和碎布可用来制作营火。在室外放置后，可以休息 8 小时。</p><p>在住宅门口互动，可用木材和零件加固入口。在背包中存放的物品会留在原地。</p><p>放大地图寻找水井，可以打水。</p></aside></div>${this.stats()}`
+  }
+  private mapPanel() {
+    return `<div class="map-paper"><canvas id="bigmap"></canvas>
+        <div class="map-btns">${action('zoom-in', '＋')}${action('zoom-out', '－')}${action('center', '', 'aim')}</div>
+      </div>
+      <div class="legend">
+       <span>${icon('task', 15)} 目标</span><span>${icon('pin', 15)} 标记</span>
+       <small>拖动浏览 · 点击标记地点</small>
+       ${action('unmark', '清除标记')}
+      </div>`
+  }
+  private pause() {
+    return `<div class="eyebrow">${icon('pin', 15)} ${district(this.g.p)} · 第 ${this.g.day} 天</div><h1>游戏暂停</h1>
+      <div class="menu">
+       ${action('close', '继续生存', 'play', 'primary')}
+       ${action('save', '保存进度', 'save')}
+       ${action('help', '操作指南', 'help')}
+       ${action('sound', this.muted ? '打开声音' : '关闭声音', this.muted ? 'mute' : 'sound')}
+       ${action('restart', '重新开始', 'reset')}
+      </div>
+      <small>游戏会自动保存在当前浏览器中</small>`
+  }
+  private content(page: Page): string {
+    const g = this.g
+    switch (page) {
+      case 'bag':
+        return this.bag()
+      case 'craft':
+        return this.craft()
+      case 'map':
+        return this.mapPanel()
+      case 'loot':
+        return this.loot()
+      case 'pause':
+        return this.pause()
+      case 'journal':
+        return this.journal()
+      case 'help':
+        return `${header('help', '操作指南')}<div class="help-list">${help.map(([k, name, desc]) => `<div>${keycap(k)}<b>${name}</b><span>${desc}</span></div>`).join('')}</div>`
+      case 'gate': {
+        const gate = this.site!,
+          hp = g.state.walls[gate.id],
+          error = g.gateError(gate)
+        return `${header('home', hp ? '庇护所' : '加固入口')}<p>${hp ? '路障耐久 ' + hp + ' / 100。拆除后可以进出，背包有空间时可回收一份木材。' : '用 2 份木材和 1 份零件加固入口，可以暂时挡住感染者。休息前先清理屋内，离开前记得拆除路障。'}</p>
+        ${error ? '<p class="lack">' + error + '</p>' : ''}
+        <div class="line">${action('close', '返回')}${error ? '' : action('wall', hp ? '拆除路障' : '加固入口', 'craft', 'primary')}</div>`
+      }
+      case 'sleep':
+        return `${header('moon', '休息 8 小时')}<p>在${this.site!.label}旁休息可以恢复 46 点生命和全部体力，将消耗 18 点饱食度和 23 点水分。</p>${g.restError ? '<p class="lack">' + g.restError + '</p>' : ''}<div class="line">${action('close', '返回')}${g.restError ? '' : action('rest', '开始休息', 'moon', 'primary')}</div>`
+      case 'radio': {
+        const can = g.bag.radio && g.bag.fuse && g.bag.battery && !g.state.won && !g.state.active
+        return `${header('tower', '北岭广播站')}<p>${g.state.won ? '广播信号已恢复。幸存者会每天早晨送来补给。' : g.state.active ? '信号传输中，保持在广播站周围 16 米内。' : can ? '启动广播会引来感染者。留在控制台周围 16 米内守住 60 秒，越界会暂停传输。' : '需要对讲机、蓄电池与保险丝。查看生存日志寻找线索。'}</p>
+        <div class="line">${action('close', '返回')}${can ? action('signal', '启动广播', 'tower', 'primary') : action('journal', '生存日志', 'journal')}</div>`
+      }
+      case 'dead':
+        return `<div class="eyebrow">${icon('skull', 20)} 第 ${g.day} 天 · ${g.state.cause}</div><h1>你未能幸存</h1>${this.stats()}<div class="line">${action('restart', '重新开始', 'reset', 'primary')}</div>`
+      case 'success':
+        return `<div class="eyebrow">${icon('tower', 20)} 北岭广播站</div><h1>收到了，你还在！</h1><p>无线电里传来了回应。附近的幸存者会在每天早上八点送来空投，继续在松溪镇活下去。</p>${this.stats()}<div class="line">${action('close', '继续生存', 'play', 'primary')}</div>`
+      case 'restart':
+        return `${header('reset', '重新开始生存？')}<p>当前存档会被替换，本次生存进度将无法恢复。</p><div class="line">${action('close', '取消')}${action('confirm', '确认重新开始', 'reset', 'danger')}</div>`
+    }
+  }
+  render() {
+    const page = this.page
+    if (!page) return
+    const nav = navs.includes(page)
+    const top = nav
+      ? `<nav>${tabs
+          .map(
+            ([id, label, key]) =>
+              `<button data-action="${id}" class="${id === page ? 'current' : ''}">${icon(id)}${label}${keycap(key)}</button>`,
+          )
+          .join('')}</nav>`
+      : ''
+    this.overlay.hidden = false
+    this.overlay.innerHTML = `<div class="panel ${nav ? 'wide' : ''} panel-${page}" role="dialog" aria-modal="true">${top}${page !== 'dead' ? close : ''}<div class="panel-body">${this.content(page)}</div></div>`
+    if (page === 'map') this.hud.map.attach($('#bigmap'))
+  }
+  do(actionName: string, arg: Item): boolean {
+    const g = this.g
+    switch (actionName) {
+      case 'select':
+        this.selected = arg
+        break
+      case 'recipe':
+        this.recipe = arg
+        break
+      case 'make':
+        g.craft(arg)
+        break
+      case 'drop':
+        g.drop(arg)
+        break
+      case 'use':
+        if (g.use(arg) && arg === 'fire') this.hide()
+        break
+      case 'take':
+        if (this.site && g.take(this.site, arg)) this.hide()
+        break
+      case 'wall':
+        g.reinforce(this.site!)
+        this.hide()
+        break
+      case 'rest':
+        g.sleep()
+        this.hide()
+        break
+      case 'signal':
+        g.beginSignal()
+        this.hide()
+        break
+      case 'unmark':
+        delete g.state.mark
+        g.save()
+        this.hud.map.draw()
+        return true
+      case 'zoom-in':
+        this.hud.map.adjust(0.5)
+        return true
+      case 'zoom-out':
+        this.hud.map.adjust(-0.5)
+        return true
+      case 'center':
+        this.hud.map.adjust(0)
+        return true
+      default:
+        return false
+    }
+    this.render()
+    this.hud.update(0.1)
+    return true
+  }
+}

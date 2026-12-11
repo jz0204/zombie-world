@@ -1,0 +1,282 @@
+import { clamp, offset, TAU, type Point } from '../game/math'
+import { infectedTypes } from '../game/state'
+import type { Game } from '../game/simulation'
+import type { View } from '../render/view'
+import { $ } from './hud'
+
+export class Effects {
+  private canvas = $<HTMLCanvasElement>('#effects')
+  private c = this.canvas.getContext('2d')!
+  private hits: { point: Point; value: number; hero: boolean; born: number }[] = []
+  private layer = $<HTMLCanvasElement>('#light')
+  private shade = this.layer.getContext('2d')!
+  private time = 0
+  constructor(
+    private game: Game,
+    private view: View,
+  ) {
+    this.resize()
+  }
+  reset() {
+    this.hits.length = 0
+    this.time = 0
+  }
+  resize() {
+    const dpr = Math.min(1.4, devicePixelRatio)
+    this.canvas.width = innerWidth * dpr
+    this.canvas.height = innerHeight * dpr
+    this.canvas.style.width = innerWidth + 'px'
+    this.canvas.style.height = innerHeight + 'px'
+    this.c.scale(dpr, dpr)
+    this.layer.width = innerWidth * 0.5
+    this.layer.height = innerHeight * 0.5
+    this.layer.style.width = innerWidth + 'px'
+    this.layer.style.height = innerHeight + 'px'
+    this.shade.scale(0.5, 0.5)
+  }
+  hit(point: Point, value: number, hero: boolean) {
+    this.hits.push({ point, value, hero, born: this.time })
+  }
+  private supplies() {
+    const { game: g, c, time: t } = this
+    if (g.state.elapsed === 0 || g.dead) return
+    const room = g.indoors?.id,
+      target = g.objective.target,
+      closest = g.closest
+    for (const site of g.nearbySites(5.6)) {
+      if (site.kind !== 'loot' || site.room !== room || g.empty(site)) continue
+      const selected = site.id === closest?.id
+      if (!selected && site.id === target?.id) continue
+      const a = this.view.screen(site, site.height ?? (site.id.startsWith('supply') ? 1.18 : 0.69))
+      if (Math.hypot(a.x - innerWidth / 2, a.y - innerHeight / 2) < 26) continue
+      const flash = 0.5 + 0.5 * Math.sin(t * 3.2 + site.x + site.z)
+      const r = selected ? 7 + flash * 2 : 3 + flash * 2
+      c.save()
+      c.translate(a.x, a.y)
+      c.globalAlpha = selected ? 1 : 0.4 + flash * 0.47
+      c.fillStyle = selected ? '#ffd269' : '#fff4c9'
+      c.strokeStyle = '#271c0cbd'
+      c.lineWidth = 1.8
+      c.beginPath()
+      for (let i = 0; i < 8; i++) {
+        const yaw = (i * TAU) / 8,
+          length = i % 2 ? r * 0.36 : r
+        c.lineTo(Math.cos(yaw) * length, Math.sin(yaw) * length)
+      }
+      c.closePath()
+      c.stroke()
+      c.fill()
+      c.restore()
+    }
+  }
+  private glow(x: number, y: number, r: number, rgb: string, power: number) {
+    const { c } = this,
+      g = c.createRadialGradient(x, y, 0, x, y, r)
+    g.addColorStop(0, 'rgba(' + rgb + ',' + power + ')')
+    g.addColorStop(1, 'rgba(' + rgb + ',0)')
+    c.fillStyle = g
+    c.fillRect(x - r, y - r, 2 * r, 2 * r)
+  }
+  private pool(x: number, y: number, r: number, power: number) {
+    const c = this.shade
+    c.save()
+    c.translate(x, y)
+    c.scale(1, 0.76)
+    const pool = c.createRadialGradient(0, 0, 0, 0, 0, r)
+    pool.addColorStop(0, 'rgba(255,222,166,' + power + ')')
+    pool.addColorStop(0.56, 'rgba(255,205,116,' + power * 0.55 + ')')
+    pool.addColorStop(1, '#ef933400')
+    c.fillStyle = pool
+    c.fillRect(-r, -r, 2 * r, 2 * r)
+    c.restore()
+  }
+  draw(dt: number) {
+    const g = this.game,
+      c = this.c,
+      p = g.p,
+      view = this.view
+    this.time += dt
+    const t = this.time,
+      w = innerWidth,
+      h = innerHeight
+    c.clearRect(0, 0, w, h)
+    const screen = view.screen(p, 0)
+    const scale = screen.y - view.screen(p, 1).y
+    const night = clamp(Math.max((g.hour - 17.66) / 2.5, (7.45 - g.hour) / 2.2))
+    const rain = g.rain
+    const darkness = clamp(night * 0.93 + (rain ? 0.21 : 0))
+    const shade = this.shade
+    if (darkness || p.light) {
+      this.layer.hidden = false
+      shade.clearRect(0, 0, w, h)
+      const tint = shade.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, scale * 10)
+      tint.addColorStop(0, 'rgba(145,176,208,' + darkness + ')')
+      tint.addColorStop(0.57, 'rgba(94,124,162,' + darkness + ')')
+      tint.addColorStop(1, 'rgba(52,77,122,' + darkness + ')')
+      shade.fillStyle = tint
+      shade.fillRect(0, 0, w, h)
+      // Light is applied to the ground and meshes before the HUD is composited.
+      if (night > 0 || rain) {
+        c.fillStyle = 'rgba(52,74,124,' + darkness * 0.147 + ')'
+        c.fillRect(0, 0, w, h)
+      }
+      if (p.light) {
+        const a = view.screen(offset(p, p.yaw, 7), 0.77)
+        const dir = Math.atan2(a.y - screen.y + scale, a.x - screen.x),
+          r = scale * 12.3
+        shade.save()
+        shade.translate(screen.x, screen.y - scale)
+        const beam = shade.createRadialGradient(0, 0, scale, 0, 0, r)
+        beam.addColorStop(0, '#fff4d97c')
+        beam.addColorStop(0.54, '#fff4d045')
+        beam.addColorStop(1, '#fffbeb00')
+        shade.fillStyle = beam
+        for (let k = 0; k < 7; k++) {
+          const angle = 0.39 - 0.038 * k
+          shade.beginPath()
+          shade.moveTo(0, 0)
+          shade.arc(0, 0, r, dir - angle, dir + angle)
+          shade.fill()
+        }
+        shade.restore()
+        this.glow(a.x, a.y, r * 0.363, '255,224,161', 0.097)
+      }
+      if (night > 0) {
+        for (const l of g.world.features.nearby(p, 23)) {
+          if (l.type !== 'lamp' || (l.id > 50 && l.id % 4 === 0)) continue
+          const pt = { x: l.x + Math.sin(l.yaw) * 1.68, z: l.z + Math.cos(l.yaw) * 1.68 }
+          const a = view.screen(pt, 5.04),
+            base = view.screen(pt)
+          if (a.x < -180 || a.x > w + 180 || a.y > h + 90 || base.y < -190) continue
+          const k = night * (0.945 + 0.055 * Math.sin(t * 9))
+          this.pool(base.x, base.y, scale * 4.39, k)
+          this.glow(a.x, a.y, scale * 1.53, '255,202,110', k * 0.51)
+          this.glow(a.x, a.y, scale * 0.79, '255,243,187', k * 0.95)
+          this.glow(base.x, base.y, scale * 4.07, '255,173,70', k * 0.157)
+          c.save()
+          const shaft = c.createLinearGradient(a.x, a.y, base.x, base.y)
+          shaft.addColorStop(0, 'rgba(255,213,131,' + k * 0.249 + ')')
+          shaft.addColorStop(1, '#fbc45700')
+          c.fillStyle = shaft
+          c.beginPath()
+          c.moveTo(a.x - 0.44 * scale, a.y)
+          c.lineTo(a.x + 0.44 * scale, a.y)
+          c.lineTo(base.x + scale * 3.47, base.y)
+          c.lineTo(base.x - scale * 3.47, base.y)
+          c.fill()
+          c.restore()
+        }
+      }
+      const tower = view.screen({ x: 30, z: -119 }, 13)
+      const power = 0.5 + 0.5 * Math.sin(3.41 * t)
+      if (g.state.active || g.state.won) this.glow(tower.x, tower.y, scale * 0.98, '255,62,32', power)
+      if (g.state.active) {
+        const beacon = view.screen(g.site('tower')!, 1.71)
+        this.pool(beacon.x, beacon.y, scale * 3.6, 0.65 + power * 0.21)
+        this.glow(beacon.x, beacon.y, scale * 1.01, '255,191,67', 0.35 + power * 0.53)
+      }
+    } else this.layer.hidden = true
+    for (const camp of g.camps) {
+      const a = view.screen(camp, 0.6)
+      if (a.x < 0 || a.y < 0 || a.x > w || a.y > h) continue
+      if (night) this.pool(a.x, a.y, scale * 6, night)
+      this.glow(a.x, a.y, scale * (3.1 + 0.22 * Math.sin(t * 16)), '250,146,39', 0.47)
+      for (let j = 0; j < 24; j++) {
+        const k = (t * 1.78 + j * 0.387) % 1
+        c.fillStyle = k > 0.6 ? '#ff8325c8' : j % 2 ? '#ffd748c6' : '#ffef9ed5'
+        c.beginPath()
+        c.arc(
+          a.x + scale * 0.35 * Math.sin(j * 276.34 + t * 5) * (1 - k),
+          a.y - scale * (1.4 * k - 0.32),
+          scale * 0.281 * (1 - k),
+          0,
+          TAU,
+        )
+        c.fill()
+      }
+    }
+    this.supplies()
+    if (p.swing > 0.15) {
+      const phase = 1 - p.swing
+      c.save()
+      c.lineCap = 'round'
+      for (let j = 1; j <= 12; j++) {
+        const yaw = p.yaw + (phase - 0.5) * 3.66 + j * 0.077
+        const a = view.screen(offset(p, yaw - 0.08, p.armed ? 1.93 : 1.38), 0.923)
+        const b = view.screen(offset(p, yaw, p.armed ? 1.93 : 1.38), 0.923)
+        c.strokeStyle = `rgba(255,236,192,${0.8 * (1 - j / 13) * Math.sin(phase * Math.PI)})`
+        c.lineWidth = (1 - j / 14) * 4
+        c.beginPath()
+        c.moveTo(a.x, a.y)
+        c.lineTo(b.x, b.y)
+        c.stroke()
+      }
+      c.restore()
+    }
+    for (const e of g.nearby) {
+      if (!e.hp || !e.chase) continue
+      const pos = view.screen(e, 2.361)
+      if (pos.x < 0 || pos.x > w || pos.y < 0 || pos.y > h || !g.world.pathClear(e, p, 0.05, true)) continue
+      const size = clamp(scale * 1.13, 32, 61)
+      const max = infectedTypes[e.skin].health
+      if (e.windup > 0 || e.hp === max) {
+        c.textAlign = 'center'
+        c.lineWidth = 3
+        c.font = '800 21px "Barlow Condensed",sans-serif'
+        c.fillStyle = e.windup ? '#ff4933' : '#ffb94c'
+        c.strokeStyle = '#231710'
+        c.strokeText('!', pos.x, pos.y - 7)
+        c.fillText('!', pos.x, pos.y - 7)
+      }
+      if (e.hp < max || e.windup > 0) {
+        c.fillStyle = '#1e1612d1'
+        c.fillRect(pos.x - size / 2 - 2, pos.y - 3, size + 4, 7)
+        c.fillStyle = e.windup ? '#ffae40' : '#dd4433'
+        c.fillRect(pos.x - size / 2, pos.y - 1, (size * e.hp) / max, 3)
+      }
+    }
+    this.hits = this.hits.filter((hit) => t - hit.born < 0.72)
+    for (const hit of this.hits) {
+      const phase = (t - hit.born) / 0.72
+      const a = view.screen(hit.point, 1.79)
+      c.save()
+      c.globalAlpha = clamp((1 - phase) * 3.1)
+      c.textAlign = 'center'
+      c.font = '800 22px "Barlow Condensed",sans-serif'
+      c.lineWidth = 3
+      c.fillStyle = hit.hero ? '#ff634b' : '#ffe5af'
+      c.strokeStyle = '#1c1713de'
+      c.strokeText('−' + hit.value, a.x + 20, a.y - phase * 55)
+      c.fillText('−' + hit.value, a.x + 20, a.y - phase * 55)
+      if (phase < 0.6) {
+        c.fillStyle = '#8c2014'
+        for (let j = 0; j < 12; j++) {
+          const x = a.x + Math.sin(j * 17) * phase * 89,
+            y = a.y + scale * 0.7 + phase * 59 * Math.cos(j * 14)
+          c.fillRect(x, y, 4 * (1 - phase), 4 * (1 - phase))
+        }
+      }
+      c.restore()
+    }
+    if (rain && !g.indoors) {
+      c.strokeStyle = '#b6d4f151'
+      c.lineWidth = 1.22
+      c.beginPath()
+      for (let i = 0; i < (w * h) / 4500; i++) {
+        const x = ((i * 195.6 + t * 310) % (w + 20)) - 20,
+          y = ((i * 175.9 + t * (942 + (i % 12) * 43)) % (h + 30)) - 30
+        c.moveTo(x, y)
+        c.lineTo(x + 5, y + 24)
+      }
+      c.stroke()
+    } else if (!g.indoors) {
+      for (let i = 0; i < 38; i++) {
+        const f = (i * 47.12 + t * 0.15) % 1
+        const x = (i * 65.42 + t * 14.32 + Math.sin(t * 0.93 + i) * 21) % w,
+          y = f * h
+        c.fillStyle = 'rgba(255,224,159,' + Math.sin(f * Math.PI) * 0.55 + ')'
+        c.fillRect(x, y, (i % 3) + 0.83, 1.58)
+      }
+    }
+  }
+}

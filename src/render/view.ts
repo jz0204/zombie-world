@@ -1,0 +1,251 @@
+import * as T from 'three'
+import { Software, softwarePreferred } from './software'
+import { clamp, distance, type Point } from '../game/math'
+import { type World } from '../game/world'
+import { board, texture } from './atlas'
+import { Geo } from './geometry'
+import { Stage, visibility, eye, elevation, right, sunlight, focus } from './stage'
+import type { Game } from '../game/simulation'
+import { barricade, campModel, propGeometry } from './props'
+import { Actor, makeRig, type Pose } from './actor'
+
+export type MobPose = Pose & { id: number; skin: number }
+export type Frame = {
+  player: Pose
+  mobs: MobPose[]
+  hour: number
+}
+function blobMaterial() {
+  const c = board(64),
+    g = c.createRadialGradient(32, 32, 0, 32, 32, 32)
+  g.addColorStop(0, '#160e08e6')
+  g.addColorStop(0.39, '#1a120dbf')
+  g.addColorStop(1, '#20170900')
+  c.fillStyle = g
+  c.fillRect(0, 0, 64, 64)
+  return new T.MeshBasicMaterial({ map: texture(c), transparent: true, depthWrite: false })
+}
+function pointer() {
+  const grp = new T.Group()
+  const white = new T.MeshBasicMaterial({
+    color: 0xfff7d8,
+    transparent: true,
+    opacity: 0.93,
+    depthWrite: false,
+  })
+  for (let i = 0; i < 4; i++) {
+    const arc = new T.Mesh(
+      new T.RingGeometry(0.708, 0.742, 14, 1, Math.PI * 0.5 * i + 0.095, Math.PI * 0.5 - 0.19),
+      white,
+    )
+    arc.rotation.x = -Math.PI / 2
+    grp.add(arc)
+  }
+  const g = new Geo()
+  g.tri([0, 0, 1.053], [0.154, 0, 0.805], [-0.154, 0, 0.805], 0xffffff)
+  grp.add(g.mesh(white, false))
+  return grp
+}
+
+type Char = { actor: Actor; blob: T.Mesh }
+export class View {
+  renderer?: T.WebGLRenderer
+  private cpu?: Software
+  scene = new T.Scene()
+  private camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 159)
+  private sun = new T.DirectionalLight(0xffe5be, 3.03)
+  private sky = new T.HemisphereLight(0xddeaff, 0xb4bbc3, 1.97)
+  private staticMat = new T.MeshLambertMaterial({ vertexColors: true })
+  private shadeMat = blobMaterial()
+  private blobGeo = new T.PlaneGeometry(1.62, 1.16)
+  private rigs = Array.from({ length: 7 }, (_, i) => makeRig(i - 1))
+  private survivor: Char
+  private characters = new Map<number, Char>()
+  private focus = pointer()
+  private stage?: Stage
+  get ready() {
+    return this.cpu?.ready ?? true
+  }
+  private additions = new Map<string, T.Mesh>()
+  private shadowAt: Point = { x: 500, z: 500 }
+  private vw = 0
+  private vh = 0
+  private size = 16.9
+  private targetSize = 16.9
+  private center: Point = { x: 0, z: 0 }
+  private sx = 1
+  private sy = Math.sin(elevation)
+  private camHeight = focus
+  private res = 1
+  constructor(
+    canvas: HTMLCanvasElement,
+    private world: World,
+  ) {
+    if (softwarePreferred()) this.cpu = new Software(canvas)
+    else {
+      this.renderer = new T.WebGLRenderer({
+        canvas,
+        antialias: true,
+        alpha: false,
+        powerPreference: 'high-performance',
+      })
+      this.renderer.shadowMap.enabled = true
+      this.renderer.shadowMap.type = T.PCFSoftShadowMap
+    }
+    const sun = this.sun
+    sun.castShadow = true
+    sun.shadow.mapSize.set(2048, 2048)
+    sun.shadow.bias = -0.00025
+    sun.shadow.normalBias = 0.029
+    Object.assign(sun.shadow.camera, { left: -25, right: 25, bottom: -24, top: 24, near: 0.5, far: 90 })
+    this.scene.add(sun, sun.target, this.sky, this.focus)
+    this.scene.background = new T.Color(0x5d817a)
+    this.focus.traverse((n) => (n.userData.dynamic = true))
+    if (!this.cpu) this.stage = new Stage(world, this.scene)
+    this.survivor = this.spawn(-1)
+    this.resize()
+  }
+  private spawn(skin: number) {
+    const actor = new Actor(this.rigs[skin + 1], skin === -1)
+    const blob = new T.Mesh(this.blobGeo, this.shadeMat)
+    blob.rotation.x = -Math.PI / 2
+    actor.root.traverse((n) => (n.userData.dynamic = true))
+    blob.userData.skip = true
+    this.scene.add(actor.root, blob)
+    return { actor, blob }
+  }
+  reset() {
+    this.size = this.targetSize = 16.9
+    this.resize()
+  }
+  resize() {
+    this.vw = window.innerWidth
+    this.vh = window.innerHeight
+    if (this.cpu) this.cpu.resize(this.vw, this.vh)
+    this.renderer?.setPixelRatio(Math.min(devicePixelRatio, 1.6, 1920 / this.vw) * this.res)
+    this.renderer?.setSize(this.vw, this.vh)
+    this.updateFrustum()
+  }
+  private updateFrustum() {
+    const h = this.size * Math.max(1, Math.min(1.52, (1.49 * this.vh) / this.vw))
+    const w = (h * this.vw) / this.vh
+    this.sx = this.vw / w
+    Object.assign(this.camera, { left: -w / 2, right: w / 2, top: h / 2, bottom: -h / 2 })
+    this.camera.updateProjectionMatrix()
+  }
+  zoom(delta: number) {
+    this.targetSize = clamp(this.targetSize + delta, 11.6, 23.5)
+  }
+  screen(p: Point, h = 0) {
+    const x = p.x - this.center.x,
+      z = p.z - this.center.z
+    return {
+      x: this.vw / 2 + (x * right.x + z * right.z) * this.sx,
+      y:
+        this.vh / 2 +
+        ((x * eye.x + z * eye.z) * this.sy - (h - this.camHeight) * Math.cos(elevation)) * this.sx,
+    }
+  }
+  scenePoint(x: number, y: number, h = 0) {
+    const side = (x - this.vw / 2) / this.sx,
+      dist = ((y - this.vh / 2) / this.sx + (h - this.camHeight) * Math.cos(elevation)) / this.sy
+    return {
+      x: this.center.x + side * right.x + dist * eye.x,
+      z: this.center.z + side * right.z + dist * eye.z,
+    }
+  }
+  private updateCharacters(frame: Frame) {
+    const update = (c: Char, p: Pose) => {
+      c.actor.pose(p)
+      c.blob.position.set(p.x, 0.087, p.z)
+    }
+    const p = frame.player
+    update(this.survivor, p)
+    this.focus.position.set(p.x, 0.093, p.z)
+    this.focus.rotation.y = p.yaw
+    const use = new Set<number>()
+    for (const m of frame.mobs) {
+      let c = this.characters.get(m.id)
+      if (!c) {
+        c = this.spawn(m.skin)
+        this.characters.set(m.id, c)
+      }
+      update(c, m)
+      use.add(m.id)
+    }
+    for (const [id, c] of this.characters)
+      if (!use.has(id)) {
+        this.scene.remove(c.actor.root, c.blob)
+        c.actor.dispose()
+        this.characters.delete(id)
+      }
+  }
+  private extras(game: Game) {
+    const ids = new Set<string>()
+    for (const obj of [...game.state.extra, ...game.doors]) {
+      if (game.empty(obj) || distance(obj, game.p) > 31) continue
+      ids.add(obj.id)
+      if (this.additions.has(obj.id)) continue
+      const g = new Geo()
+      if (obj.kind === 'gate') barricade(g)
+      else if (obj.kind === 'camp') campModel(g)
+      else if (obj.id.startsWith('supply'))
+        propGeometry(g, { ...obj, type: 'crate', id: 0, length: 0, tint: 0, size: 1, yaw: 0 })
+      else {
+        g.block(0, 0.25, 0, 0.633, 0.395, 0.433, 0x868044, 0.41)
+        g.block(0, 0.35, 0, 0.661, 0.117, 0.453, 0x584434, 0.31)
+      }
+      const m = g.mesh(this.staticMat)
+      m.position.set(obj.x, 0.071, obj.z)
+      m.userData.dynamic = true
+      this.additions.set(obj.id, m)
+      this.scene.add(m)
+    }
+    for (const [id, m] of this.additions)
+      if (!ids.has(id)) {
+        this.scene.remove(m)
+        m.geometry.dispose()
+        this.additions.delete(id)
+      }
+  }
+  update(game: Game, dt: number, time: number) {
+    this.extras(game)
+    const frame: Frame = {
+      player: { ...game.p, time, down: game.dead ? 1 : 0 },
+      hour: game.hour,
+      mobs: game.nearby
+        .filter((e) => e.hp > 0 || e.fading > 0)
+        .map((e) => ({
+          ...e,
+          swing: Math.max(e.swing, e.windup * 0.5),
+          time: time + e.id * 1.7,
+          down: e.hp ? 0 : clamp((21 - e.fading) * 2.45),
+        })),
+    }
+    this.draw(frame, dt)
+  }
+  draw(frame: Frame, dt: number) {
+    const p = frame.player
+    if (Math.abs(this.size - this.targetSize) > 0.005) {
+      this.size = this.cpu
+        ? this.targetSize
+        : this.size + (this.targetSize - this.size) * (1 - Math.exp(-dt * 11))
+      this.updateFrustum()
+    }
+    this.center = { x: p.x, z: p.z }
+    const { x, z } = this.center
+    const cut = visibility(this.world, p)
+    this.stage?.update(p, Math.hypot(this.camera.right, this.camera.top / this.sy), cut)
+    this.camera.position.set(x + eye.x * 45, this.camHeight + Math.tan(elevation) * 45, z + eye.z * 45)
+    this.camera.lookAt(x, this.camHeight, z)
+    const sun = this.sun
+    if (distance(this.shadowAt, this.center) > 3) {
+      sun.position.copy(sunlight).add(new T.Vector3(x, 0, z))
+      sun.target.position.set(x, 0, z)
+      this.shadowAt = this.center
+    }
+    this.updateCharacters(frame)
+    this.renderer?.render(this.scene, this.camera)
+    this.cpu?.render(this.scene, this.center, this.sx, cut)
+  }
+}
