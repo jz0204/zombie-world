@@ -1,0 +1,251 @@
+.panel-dog {
+  width: min(94vw, 502px);
+}
+.dog-intro,
+.dog-intro small,
+.dog-card,
+.dog-choices,
+.dog-offers,
+.dog-range {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dog-intro {
+  gap: 23px;
+  margin-bottom: 17px;
+}
+.dog-intro h2 {
+  margin: 4px 0;
+  font-size: 29px;
+}
+.panel-dog .dog-intro small,
+.dog-range b,
+.dog-card i,
+.dog-card svg {
+  color: #b6e3ab;
+}
+.dog-intro b {
+  font-weight: 500;
+  color: #e1cec0;
+  font-size: 14px;
+}
+.dog-face {
+  width: 128px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #e8d19961;
+  background:
+    linear-gradient(158deg, #f2c8804f, #153a33a3),
+    var(--lake-art) 23% top/auto 100%;
+}
+.dog-face canvas {
+  width: 100%;
+  display: block;
+  filter: drop-shadow(2px 3px 5px #13191180);
+}
+.panel-dog blockquote {
+  color: #efd79e;
+  margin: 12px 0 18px;
+  background: #77643925;
+  padding: 8px 11px;
+  border-left: 2px solid #bc985b;
+  font-size: 15px;
+  line-height: 1.75;
+}
+.dog-offers {
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.dog-offers .art {
+  width: 28px;
+}
+.dog-offers .action {
+  padding: 0 12px;
+  flex: 1;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.sniff-item {
+  display: inline-flex;
+  align-items: center;
+  color: #b5ea99;
+  font-style: normal;
+  gap: 4px;
+}
+.dog-range {
+  justify-content: space-between;
+}
+.dog-range b {
+  font-size: 16px;
+}
+.dog-trust {
+  display: flex;
+  gap: 4px;
+  height: 5px;
+  margin: 8px 0 17px;
+}
+.dog-trust i {
+  flex: 1;
+  background: #b2bca825;
+  border-radius: 2px;
+}
+.dog-trust .lit {
+  background: #a5ce83;
+}
+.dog-choices {
+  gap: 8px;
+  margin: 13px 0;
+}
+.dog-choices .action {
+  flex: 1;
+  flex-direction: column;
+  height: 91px;
+  padding: 0;
+  gap: 3px;
+  font-size: 14px;
+}
+.dog-choices .art {
+  width: 43px;
+}
+.dog-choices .action:enabled:hover {
+  background: #4a664b6b;
+  border-color: #97be82;
+}
+.dog-card {
+  text-align: left;
+  width: 100%;
+  border: 1px solid #9dcc9270;
+  background: linear-gradient(100deg, #4a674f4d, #222d25);
+  border-radius: 4px;
+  margin-bottom: 16px;
+  padding: 12px;
+}
+.dog-card span {
+  flex: 1;
+}
+.dog-card b,
+.dog-card small {
+  display: block;
+}
+.dog-card small {
+  margin-top: 3px;
+  font-size: 12px;
+}
+.dog-card:hover {
+  background: #48584596;
+}
+.dog-card i {
+  display: grid;
+  place-items: center;
+}
+.system {
+  position: relative;
+}
+.system #dog-toggle {
+  position: absolute;
+  top: 50px;
+  right: 0;
+  color: #b2f4ae;
+  border-color: #ccefb38f;
+  background: #1a3028ed;
+}
+#dogPin {
+  color: #b7ffb9;
+}
+#dogPin svg {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  padding: 4px;
+  width: 28px;
+  height: 28px;
+  background: #163224de;
+  border-radius: 50%;
+  border: 1px solid #adea8c;
+}
+@media (max-width: 630px) {
+  .system #dog-toggle {
+    top: 55px;
+    width: 50px;
+    height: 50px;
+    right: -3px;
+  }
+  .dog-face {
+    width: 99px;
+  }
+  .dog-intro {
+    gap: 16px;
+    margin-bottom: 13px;
+  }
+  .dog-intro h2 {
+    font-size: 24px;
+  }
+  .dog-intro small {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .dog-choices .action {
+    font-size: 13px;
+    height: 77px;
+  }
+  .dog-choices .art {
+    width: 34px;
+  }
+  .dog-choices {
+    gap: 6px;
+  }
+  .panel-dog blockquote {
+    font-size: 14px;
+  }
+  .panel-dog .line .action {
+    font-size: 14px;
+    padding: 0 6px;
+  }
+}
+@media (max-width: 359px) {
+  .dog-intro small {
+    display: none;
+  }
+}
+@media (max-height: 490px) and (min-width: 530px) {
+  .panel-dog {
+    width: min(94vw, 635px);
+  }
+  .dog-intro {
+    float: left;
+    display: block;
+    margin: 0 20px 8px 0;
+  }
+  .dog-face {
+    margin: 0 0 10px;
+    width: 137px;
+  }
+  .dog-intro h2 {
+    font-size: 21px;
+  }
+  .dog-trust {
+    margin-bottom: 8px;
+  }
+  .dog-choices .action {
+    height: 70px;
+  }
+  .dog-choices .art {
+    width: 33px;
+  }
+  .dog-choices {
+    margin: 7px 0;
+  }
+  .dog-range {
+    padding-right: 38px;
+  }
+  .dog-orders p {
+    margin: 0;
+  }
+  .panel-dog .line {
+    margin-top: 10px;
+  }
+  .dog-offers {
+    clear: both;
+  }
+}

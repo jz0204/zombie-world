@@ -1,4 +1,6 @@
 import { canDrop, contents, count, items, recipes, type Item } from '../game/items'
+import { dogCard, dogPanel, dogPortrait } from './companion'
+import { isScent } from '../game/companion'
 import { isTrade } from '../game/keeper'
 import { keeperPanel, paintKeeper, lakeEntry } from './keeper'
 import { dishes, isDish } from '../game/outdoors'
@@ -22,6 +24,7 @@ export type Page =
   | 'sleep'
   | 'fish'
   | 'keeper'
+  | 'dog'
   | 'gate'
   | 'radio'
   | 'help'
@@ -54,6 +57,7 @@ const help = [
   ['K', '制作', '制作绷带、修理装备、搭建营地'],
   ['M', '区域地图', '拖动浏览，点击设置或移除标记'],
   ['J', '生存日志', '查阅线索、随箱来信，重温剧情'],
+  ['G', '生存同伴', '与牧羊犬结伴，请它嗅探物资或留守'],
   ['V', '人物', '点击头像也可以换装、分配生存专长点'],
   ['滚轮', '调整视角', '拉近或拉远镜头，手机可双指缩放场景'],
   ['H', '查看操作', '手机可点击右上角的暂停键查看指南'],
@@ -199,6 +203,8 @@ export class Panels {
   private loot() {
     const site = this.site!,
       stock = this.g.loot(site)
+    const goal = this.g.state.dog.goal
+    const scent = goal?.site === site.id ? goal.item : undefined
     const note =
       clues.find((c) => c.site === site.id) ||
       (site.id.startsWith('supply') ? deliveries(this.g.state).find((c) => c.site === site.id) : undefined)
@@ -214,7 +220,7 @@ export class Panels {
       <div class="rows">${contents(stock)
         .map(
           (id) => `
-        <button class="row" data-action="take:${id}">${sprite(items[id].icon)}<span>${items[id].name} × ${stock[id]}</span><small>拿取</small>${icon('arrow', 16)}</button>`,
+        <button class="row" data-action="take:${id}">${sprite(items[id].icon)}<span>${items[id].name} × ${stock[id]}</span><small>${id === scent ? `<i class="sniff-item">${icon('paw', 15)}麦穗</i>` : '拿取'}</small>${icon('arrow', 16)}</button>`,
         )
         .join('')}</div>
       <div class="line">${action('close', '离开')}${action('take', keycap('E') + '全部拿取', undefined, 'primary')}</div>`
@@ -255,7 +261,7 @@ export class Panels {
           '',
         )}</div><div class="line journal-links">${action('prologue', '重温序章', 'film')}${state.won ? action('ending', '重温终章', 'film') : ''}${action('map', '查看地图', 'map', 'primary')}</div>${fieldGuide(this.g)}${mailbox}</section>
       <aside>
-      ${lakeEntry(this.g)}<h3>沿途线索<small>${found.length} / ${clues.length}</small></h3>
+      ${dogCard(this.g)}${lakeEntry(this.g)}<h3>沿途线索<small>${found.length} / ${clues.length}</small></h3>
       <div class="archive">${cards}</div>
       <h3>生存记录</h3><div class="log">${state.history.map((i) => '<p>' + i + '</p>').join('') || '<p>第 1 天  16:20   抵达松溪镇</p>'}</div>
       <details class="survival-tips"><summary>生存贴士${icon('hide', 16)}</summary><p>木料堆和碎布可用来制作营火。在室外放置后，可以烹饪或休息 8 小时。</p><p>在住宅门口互动，可用木材和零件加固入口。在背包中存放的物品会留在原地。</p><p>放大地图寻找水井，可以打水。</p></details></aside></div>${this.stats()}`
@@ -310,6 +316,8 @@ export class Panels {
         ${error ? '<p class="lack">' + error + '</p>' : ''}
         <div class="line">${action('close', '返回')}${error ? '' : action('wall', hp ? '拆除路障' : '加固入口', 'craft', 'primary')}</div>`
       }
+      case 'dog':
+        return dogPanel(g)
       case 'keeper':
         return keeperPanel(g)
       case 'fish':
@@ -351,6 +359,7 @@ export class Panels {
     this.overlay.hidden = false
     this.overlay.innerHTML = `<div class="panel ${nav ? 'wide' : ''} panel-${page}" role="dialog" aria-modal="true">${top}${page !== 'dead' ? close : ''}<div class="panel-body">${this.content(page)}</div></div>`
     if (scroll) this.overlay.querySelector('.panel')!.scrollTop = scroll
+    if (page === 'dog') dogPortrait(this.overlay.querySelector('canvas')!)
     if (page === 'keeper') paintKeeper(this.overlay.querySelector('canvas')!)
     if (page === 'character') this.character.attach(this.g, this.overlay)
     if (page === 'map') this.hud.map.attach($('#bigmap'))
@@ -364,8 +373,21 @@ export class Panels {
     )
       return false
     switch (actionName) {
+      case 'befriend':
+        if (this.page === 'dog' && (value === 'can' || value === 'roast')) g.meetDog(value)
+        break
+      case 'order':
+        if (this.page === 'dog' && (value === 'follow' || value === 'stay') && g.dogOrder(value)) {
+          g.note(value === 'follow' ? '麦穗正在跟上你' : '麦穗会在原地等你')
+          this.hide()
+        }
+        break
+      case 'sniff':
+        if (this.page === 'dog' && value && isScent(value) && g.dogSearch(value)) this.hide()
+        break
+      case 'track-dog':
       case 'track-lake': {
-        const { target } = g.lakeTask
+        const target = actionName === 'track-dog' ? g.site('dog')! : g.lakeTask.target
         g.state.mark = { x: target.x, z: target.z }
         g.save()
         g.note('已标记' + target.label + '  ·  跟随蓝色路标')

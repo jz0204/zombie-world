@@ -80,7 +80,7 @@ export type Site = Point & {
   id: string
   label: string
   radius: number
-  kind: 'loot' | 'bed' | 'well' | 'tower' | 'camp' | 'gate' | 'fish' | 'gather' | 'keeper'
+  kind: 'loot' | 'bed' | 'well' | 'tower' | 'camp' | 'gate' | 'fish' | 'gather' | 'keeper' | 'dog'
   stock: Bag
   room?: number
   height?: number
@@ -173,7 +173,7 @@ export class World {
   private nth = 0
 
   constructor() {
-    this.center()
+    const bench = this.center()
     this.outskirts()
     this.streets()
     this.forest()
@@ -186,6 +186,7 @@ export class World {
     this.block(stand.x, stand.z, 0.61, 0.56, stand.yaw)
     this.block(desk.x, desk.z, 2.04, 0.67, stand.yaw)
     this.site(stand, '守湖人林岚', {}, 2.78, 'keeper', 'keeper')
+    this.site(bench, '长椅旁的牧羊犬', {}, 2.15, 'dog', 'dog', { x: -9.9, z: 8.57 })
   }
 
   // Add new locations last to keep every generated loot id and enemy spawn stable.
@@ -545,7 +546,7 @@ export class World {
     this.house('garage', 34, -11.3, 14, 9, 1, 0x899794)
     this.house('lodge', -21, 15, 10.6, 8, -1)
     p('well', -12.8, 10.71)
-    p('bench', -10.3, 9.74, Math.PI)
+    const bench = p('bench', -10.3, 9.74, Math.PI)
     p('well', 78, -53)
     p('well', -60, -56)
     p('well', 28, 63)
@@ -560,6 +561,7 @@ export class World {
       { x: 30, z: -119, name: '广播站', icon: 'tower' },
       { x: -21, z: 15, name: '林间小屋', icon: 'home' },
     )
+    return bench
   }
   private outskirts() {
     const rng = this.random

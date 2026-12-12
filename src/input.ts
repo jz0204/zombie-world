@@ -19,6 +19,7 @@ const commands: Record<string, string> = {
   KeyM: 'map',
   KeyJ: 'journal',
   KeyV: 'character',
+  KeyG: 'dog',
   KeyH: 'help',
   Escape: 'escape',
   Enter: 'enter',

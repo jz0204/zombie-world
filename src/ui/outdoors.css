@@ -22,7 +22,7 @@
   padding: 19px 24px 14px;
   background:
     linear-gradient(#101d1be6, transparent 39%, transparent 70%, #142522db),
-    url('./mirrorlake.webp') center / cover;
+    var(--lake-art) center / cover;
   border-bottom: 1px solid #8779568c;
   text-shadow:
     0 2px 7px #110f0b,

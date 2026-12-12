@@ -123,6 +123,7 @@ function command(raw: string) {
     case 'use':
       if (!prev || prev === 'bag') panels.do(id, arg)
       break
+    case 'dog':
     case 'character':
     case 'bag':
     case 'craft':
@@ -152,6 +153,7 @@ function events() {
       case 'damage':
         effects.hit(e.point, e.value, e.hero)
         break
+      case 'dog':
       case 'keeper':
       case 'fish':
       case 'sleep':

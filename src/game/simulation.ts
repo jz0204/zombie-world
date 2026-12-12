@@ -20,6 +20,7 @@ import { abilities, canTrain, points, rank, xpAwards, type Ability } from './ski
 import { canWear } from './appearance'
 import { trades, tradeError, type Trade, hasLamp, lampsNeeded, lakeTask } from './keeper'
 import { route } from './path'
+import { DogGuide, noseRange, type Scent } from './companion'
 
 export const SIGNAL_TIME = 60
 export const SIGNAL_RADIUS = 16
@@ -33,6 +34,7 @@ export class Game {
   private rng: Random
   private fishing?: { site: Site; cast: Cast }
   private stepSound = 0
+  private guide = new DogGuide()
   private noise = 0
   private autoSave = 0
   private exhausted = false
@@ -50,6 +52,7 @@ export class Game {
     this.state = newRun(this.world)
     this.events.length = 0
     this.paths.clear()
+    this.guide.reset()
     this.fishing = undefined
     this.rng = new Random(42)
     this.stepSound = this.noise = this.autoSave = this.coastalWarning = 0
@@ -143,6 +146,7 @@ export class Game {
     return this.state.stocks[s.id] ?? s.stock
   }
   empty(s: Site) {
+    if (s.kind === 'dog') return this.state.dog.mode !== 'stray'
     return s.kind === 'loot' && !contents(this.loot(s)).length
   }
   get objective(): Objective {
@@ -230,6 +234,9 @@ export class Game {
         this.save()
         break
       }
+      case 'dog':
+        this.events.push({ type: 'dog', site })
+        break
       case 'keeper':
         this.events.push({ type: 'keeper', site })
         break
@@ -280,6 +287,17 @@ export class Game {
       if (!this.state.stocks[s.id]) {
         this.state.looted++
         if (this.world.sites.get(s.id)?.kind === 'loot') xp += xpAwards.search
+      }
+      const dog = this.state.dog
+      if (dog.goal?.site === s.id && count(stock, dog.goal.item) < count(this.loot(s), dog.goal.item)) {
+        const before = noseRange(dog)
+        dog.finds++
+        this.setDogMode('follow')
+        const report =
+          '麦穗找到了' +
+          (before < noseRange(dog) ? '！嗅探范围提升至 ' + noseRange(dog) + ' m' : '！已回到随行模式')
+        this.note(report)
+        this.log(report)
       }
       this.gainExperience(xp)
       this.state.stocks[s.id] = stock
@@ -460,6 +478,56 @@ export class Game {
         return false
     }
     change(this.bag, id, -1)
+    this.save()
+    return true
+  }
+  private dogBlocked = (a: Point, b: Point) => !!this.gateBetween(a, b)
+  private moveDog = (dx: number, dz: number) => this.move(this.state.dog, dx, dz, 0.28)
+  meetDog(item: 'can' | 'roast') {
+    const d = this.state.dog
+    if (this.dead || d.mode !== 'stray' || !this.interactables.includes(this.site('dog')!) || !this.bag[item])
+      return false
+    this.state.started = true
+    change(this.bag, item, -1)
+    d.mode = 'follow'
+    this.log('长椅旁的牧羊犬麦穗加入了队伍')
+    this.note('麦穗开始跟随你  ·  点击爪印或按 G')
+    this.gainExperience(8)
+    this.sound('good')
+    this.save()
+    return true
+  }
+  private setDogMode(mode: 'stay' | 'follow') {
+    const d = this.state.dog
+    delete d.goal
+    d.mode = mode
+    this.state.started = true
+    this.guide.reset()
+  }
+  dogOrder(mode: 'stay' | 'follow') {
+    const d = this.state.dog
+    if (this.dead || d.mode === 'stray' || d.mode === mode) return false
+    this.setDogMode(mode)
+    this.save()
+    return true
+  }
+  get nextToDog() {
+    const d = this.state.dog
+    return (
+      distance(this.p, d) <= 4 && this.world.pathClear(this.p, d, 0.06, true) && !this.dogBlocked(this.p, d)
+    )
+  }
+  dogSearch(category: Scent) {
+    const d = this.state.dog
+    if (this.dead || d.mode === 'stray' || !this.nextToDog) return false
+    const found = this.guide.search(this.world, d, this.p, this.state.stocks, this.dogBlocked, category)
+    if (!found) {
+      this.note('麦穗没有闻到气味，换个街区再试', true)
+      return false
+    }
+    this.state.started = true
+    this.note('跟上麦穗，搜寻' + found.label)
+    this.sound('good')
     this.save()
     return true
   }
@@ -1015,6 +1083,7 @@ export class Game {
     for (let i = 0; i < steps && !this.dead; i++) {
       const step = dt / steps
       this.moveHero(step, input)
+      this.guide.update(this.state.dog, step, this.p, this.world, this.dogBlocked, this.moveDog)
       // End the frame at the winning instant. A later substep must not
       // kill the player before the saved ending can be shown.
       if (this.tickWorld(step)) return

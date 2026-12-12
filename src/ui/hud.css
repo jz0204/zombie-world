@@ -3,6 +3,7 @@
 @import '@fontsource/barlow-condensed/latin-800.css';
 
 :root {
+  --lake-art: url('./mirrorlake.webp');
   --ink: #151917;
   --paper: #f4ecd6;
   --ash: #bdb8a8;

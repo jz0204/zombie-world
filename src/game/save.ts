@@ -1,6 +1,7 @@
 import { initialOutdoors, validOutdoors } from './outdoors'
 import { legacyTraining, validTraining } from './skills'
 import { canWear } from './appearance'
+import { initialDog, validDog } from './companion'
 import { initialKeeper, validKeeper } from './keeper'
 import { infectedTypes, type Run } from './state'
 import type { Point } from './math'
@@ -74,6 +75,8 @@ export function decodeRun(raw: string, world: World): Run | undefined {
     if (!validOutdoors(s.outdoors, world)) return
     if (s.keeper === undefined) s.keeper = initialKeeper()
     if (!validKeeper(s.keeper, world)) return
+    if (s.dog === undefined) s.dog = initialDog(world)
+    if (!validDog(s.dog, world, s.stocks)) return
     if (s.training === undefined) s.training = legacyTraining(s, world)
     if (!validTraining(s.training)) return
     if (p.jacket === undefined) p.jacket = 0

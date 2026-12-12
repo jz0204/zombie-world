@@ -15,7 +15,7 @@
   background:
     linear-gradient(170deg, #f7ca6221, #263e35aa 90%),
     radial-gradient(ellipse at 50% 45%, transparent, #0d1a17a1),
-    url('./mirrorlake.webp') 73% top / auto 100%;
+    var(--lake-art) 73% top / auto 100%;
 }
 .lake-portrait canvas {
   width: 100%;

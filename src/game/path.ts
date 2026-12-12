@@ -2,15 +2,20 @@ import type { World } from './world'
 import { distance, type Point } from './math'
 
 type Cell = Point & { cost: number; estimate: number; parent?: Cell }
-// Short-range A* is only needed after sight or noise attracts an infected and
-// straight-line pursuit is blocked. Return a smoothed, collision-checked route.
-export function route(world: World, from: Point, to: Point): Point[] {
+type Guide = {
+  arrived: (p: Point) => boolean
+  blocked: (a: Point, b: Point) => boolean
+}
+// The ordinary chase only needs a short path. A dog can lead to a point
+// beside a solid container and must also respect player-built barricades.
+export function route(world: World, from: Point, to: Point, guide?: Guide): Point[] {
   const first = { x: from.x, z: from.z, cost: 0, estimate: distance(from, to) }
   const open: Cell[] = [first]
   const best = new Map<number, number>()
   let nearest: Cell = first,
     remaining = first.estimate
-  for (let k = 0; k < 320 && open.length; k++) {
+  const budget = guide ? 1850 : 320
+  for (let k = 0; k < budget && open.length; k++) {
     let i = 0
     for (let j = 1; j < open.length; j++) if (open[j].estimate < open[i].estimate) i = j
     const c = open[i]
@@ -21,7 +26,10 @@ export function route(world: World, from: Point, to: Point): Point[] {
       remaining = dist
       nearest = c
     }
-    if (dist < 0.75) break
+    if (guide ? guide.arrived(c) : dist < 0.75) {
+      nearest = c
+      break
+    }
     for (let u = -1; u <= 1; u++)
       for (let v = -1; v <= 1; v++) {
         if (!u && !v) continue
@@ -31,6 +39,7 @@ export function route(world: World, from: Point, to: Point): Point[] {
         const cost = c.cost + Math.hypot(u, v) * 0.74
         if (cost >= (best.get(key) ?? Infinity)) continue
         if (!world.free({ x, z }, 0.34) || !world.free({ x: (x + c.x) / 2, z: (z + c.z) / 2 }, 0.34)) continue
+        if (guide?.blocked(c, { x, z })) continue
         best.set(key, cost)
         open.push({ x, z, cost, estimate: cost + 1.08 * Math.hypot(x - to.x, z - to.z), parent: c })
       }
@@ -40,7 +49,7 @@ export function route(world: World, from: Point, to: Point): Point[] {
   const path: Point[] = []
   let p = from
   while (points.length) {
-    const i = points.findIndex((step) => world.pathClear(p, step, 0.34))
+    const i = points.findIndex((step) => !guide?.blocked(p, step) && world.pathClear(p, step, 0.34))
     p = points[Math.max(i, 0)]
     path.push(p)
     points.splice(Math.max(i, 0))

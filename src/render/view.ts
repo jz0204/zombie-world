@@ -7,6 +7,8 @@ import { Geo } from './geometry'
 import { Stage, visibility, eye, elevation, right, sunlight, focus } from './stage'
 import type { Game } from '../game/simulation'
 import { barricade, campModel, propGeometry } from './props'
+import { Collie } from './collie'
+import type { Dog } from '../game/companion'
 import { Weather } from './weather'
 import { KEEPER } from './keeper'
 import { Actor, rigFor, type Pose } from './actor'
@@ -17,6 +19,7 @@ export type Frame = {
   mobs: MobPose[]
   hour: number
   rain?: boolean
+  dog?: Dog
 }
 function blobMaterial() {
   const c = board(64),
@@ -63,6 +66,7 @@ export class View {
   private blobGeo = new T.PlaneGeometry(1.62, 1.16)
   private survivor: Char
   private keeper?: Char
+  private collie?: Collie
   private keeperYaw: number
   private characters = new Map<number, Char>()
   private focus = pointer()
@@ -174,6 +178,14 @@ export class View {
       this.survivor = this.spawn(-1, p.jacket)
     }
     update(this.survivor, p)
+    if (frame.dog && distance(p, frame.dog) < 39) {
+      if (!this.collie) {
+        this.collie = new Collie()
+        this.scene.add(this.collie.root)
+      }
+      this.collie.root.visible = true
+      this.collie.pose(frame.dog, p.time, dt)
+    } else if (this.collie) this.collie.root.visible = false
     const npc = this.world.lookout
     const range = distance(npc, p)
     if (range < 32) {
@@ -254,6 +266,7 @@ export class View {
       player: { ...game.p, time, down: game.dead ? 1 : 0 },
       hour: game.hour,
       rain: game.rain,
+      dog: game.state.dog,
       mobs: game.nearby
         .filter((e) => e.hp > 0 || e.fading > 0)
         .map((e) => ({

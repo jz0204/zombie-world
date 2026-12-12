@@ -1,4 +1,5 @@
 const paths = {
+  paw: '<g fill="currentColor" stroke="none"><ellipse cx="4.3" cy="10.4" rx="2.3" ry="3.3" transform="rotate(-21 4.3 10.4)"/><ellipse cx="9.1" cy="5.9" rx="2.4" ry="3.6"/><ellipse cx="15.3" cy="5.9" rx="2.4" ry="3.6"/><ellipse cx="20" cy="10.5" rx="2.3" ry="3.3" transform="rotate(21 20 10.5)"/><path d="M12 10c-3 0-7.1 5.3-7.1 8.2 0 4.7 5.3 2.4 7.1 2.4s7.4 2.3 7.4-2.4C19.4 15.3 15 10 12 10Z"/></g>',
   fish: '<path d="M2 12c3-4 6-6 10-6s7 4 10 10V8c-3 6-6 10-10 10S5 16 2 12Zm6-5 4-4 4 4M8 17l4 4 3-4M9 8q3 4 0 8"/><circle cx="6.5" cy="11.5" r=".8" fill="currentColor"/>',
   leaf: '<path d="M20 3C16 7 4 1 4 13a7 7 0 0 0 7 7C23 20 18 9 20 3ZM3 22l11-12"/>',
   pot: '<path d="M4 12h16v3a8 7 0 0 1-16 0zm-2 1h2m16 0h2M8 8C10 6 6 5 8 3m4 5c2-2-2-4 0-7m4 7c2-2-2-3 0-5"/>',

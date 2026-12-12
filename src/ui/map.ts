@@ -16,6 +16,14 @@ function disc(c: Canvas, x: number, z: number, r: number, col: string, border?: 
     c.stroke()
   }
 }
+function paw(c: Canvas, p: Point, r: number) {
+  disc(c, p.x, p.z, r, '#1a332bdd', '#afe891', 1)
+  disc(c, p.x, p.z + r * 0.26, r * 0.32, '#bdeda5')
+  for (const s of [-1, 1]) {
+    disc(c, p.x + r * 0.235 * s, p.z - r * 0.39, r * 0.155, '#bdeda5')
+    disc(c, p.x + r * 0.529 * s, p.z - r * 0.102, r * 0.134, '#bdeda5')
+  }
+}
 function text(c: Canvas, label: string, x: number, z: number, color: string, sz: number) {
   c.save()
   c.fillStyle = color
@@ -195,6 +203,9 @@ export class GameMap {
     vignette.addColorStop(1, '#101911ae')
     c.fillStyle = vignette
     c.fillRect(0, 0, 180, 180)
+    const dog = g.state.dog
+    if (distance(dog, g.p) > 2.4) paw(c, map(dog), 6.32)
+    if (dog.goal) paw(c, map(g.site(dog.goal.site)!), 7.3)
     const k = map(g.site('keeper')!)
     disc(c, k.x, k.z, 4.42, '#f0cd75', '#22322a', 1.35)
     for (const pier of g.world.piers) fishingMarker(c, map(pier.site!), 7, !g.renewIn(pier.site!))
@@ -349,6 +360,19 @@ export class GameMap {
       const p = map(goal)
       diamond(c, p, 6, '#ffcb4d')
       text(c, g.objective.target!.label, p.x, p.z - 19, '#ffdb7e', 13)
+    }
+    const d = g.state.dog
+    if (d.mode === 'stray' || d.mode === 'stay' || distance(d, g.p) * this.scale > 14) {
+      const point = map(d)
+      paw(c, point, 8.4)
+      if (this.scale > 2.07)
+        text(c, d.mode === 'stray' ? '牧羊犬' : '麦穗', point.x, point.z + 21, '#c5efad', 12)
+    }
+    if (d.goal) {
+      const s = g.site(d.goal.site)!,
+        point = map(s)
+      paw(c, point, 9)
+      if (this.scale > 1.87) text(c, s.label, point.x, point.z + 21, '#c5efad', 12)
     }
     if (g.state.mark) diamond(c, map(g.state.mark), 5.2, '#77e2ee')
     arrow(c, map(g.p), g.p.yaw, 1.17)

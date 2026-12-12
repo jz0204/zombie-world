@@ -57,6 +57,7 @@ export class Hud {
   map: GameMap
   private status: string = ''
   private beat = 0
+  private portraitTouch = matchMedia('(pointer: coarse) and (max-width: 630px) and (min-height: 581px)')
   private clock = ''
   private title = ''
   private root: HTMLElement
@@ -85,13 +86,14 @@ export class Hud {
         <i id="weather"></i><b id="time"></b><i class="rule"></i><span id="day"></span>
       </div>
       <div id="topRight">
-        <div class="system">${button('sound', 'sound', '声音')}${button('pause', 'pause', '暂停')}</div>
+        <div class="system">${button('sound', 'sound', '声音')}${button('pause', 'pause', '暂停')}<button id="dog-toggle" data-action="dog" data-tip="麦穗 (G)" aria-label="生存同伴麦穗" hidden>${icon('paw', 23)}</button></div>
         <button class="radar" data-action="map" aria-label="打开区域地图">
           <canvas id="minimap" width="360" height="360"></canvas><b class="north">N</b>
           <span class="place">${icon('pin', 15)}<b id="location"></b></span>
         </button>
       </div>
       <div id="questPin" class="beacon"><i></i><span></span></div>
+      <div id="dogPin" class="beacon" hidden>${icon('paw', 18)}<span></span></div>
       <div id="manualPin" class="beacon"><i></i><span></span></div>
       <button id="interact" data-action="interact" hidden></button>
       <button class="keys" data-action="help" aria-label="操作指南">
@@ -149,8 +151,11 @@ export class Hud {
       dx = raw.x - w,
       dy = raw.y - h
     // Use the visible central ellipse for distant waypoints, leaving the corners to the HUD.
+    // On phones the clock and action buttons sit underneath the vitals,
+    // leaving a narrower band for the beacon *and* its distance label.
+    const touch = this.portraitTouch.matches
     const rx = w - Math.min(57, w * 0.15),
-      ry = h - Math.min(dy < 0 ? 118 : 141, h * 0.48)
+      ry = h - (touch ? Math.min(dy < 0 ? 225 : 233, h * 0.7) : Math.min(dy < 0 ? 118 : 141, h * 0.48))
     const t = 1 / Math.max(1, Math.hypot(dx / rx, dy / ry))
     el.style.transform = `translate3d(${w + dx * t}px,${h + dy * t}px,0)`
     const edge = t < 0.999
@@ -195,8 +200,18 @@ export class Hud {
       signal.classList.toggle('outside', !this.game.inRange)
       signal.style.setProperty('--progress', (100 * s.signal) / SIGNAL_TIME + '%')
     }
-    this.marker($('#questPin'), q.target?.id === site?.id ? undefined : q.where, 2.04)
+    const overlap = q.target && q.target.id === s.dog.goal?.site
+    this.marker($('#questPin'), q.target?.id === site?.id || overlap ? undefined : q.where, 2.04)
     this.marker($('#manualPin'), s.mark, 1.16)
+    toggle($('#dog-toggle'), s.dog.mode !== 'stray')
+    const dogGoal = s.dog.goal && this.game.site(s.dog.goal.site)
+    const dogNear =
+      s.dog.mode === 'stray' &&
+      distance(s.dog, p) < 10.8 &&
+      site?.kind !== 'dog' &&
+      (!s.mark || distance(s.mark, s.dog) > 1.6)
+    const dogTarget = dogGoal && dogGoal.id !== site?.id ? dogGoal : dogNear ? s.dog : undefined
+    this.marker($('#dogPin'), dogTarget, dogGoal?.height ?? 1.74)
     const action = $('#interact')
     toggle(action, !!site)
     const growing = site?.kind === 'gather' && !!this.game.renewIn(site)
@@ -210,6 +225,7 @@ export class Hud {
           camp: '烹饪或休息 · ',
           fish: '垂钓 · ',
           keeper: '交谈 · ',
+          dog: '结伴 · ',
           gate: '查看',
           well: '使用',
           tower: '使用',
