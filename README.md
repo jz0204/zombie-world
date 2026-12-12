@@ -1,5 +1,7 @@
 # 余烬 · 松溪镇
 
+**[在线游玩](https://zombie-world-beta.vercel.app/)** · [单文件离线版](https://zombie-world-beta.vercel.app/Pinefall.html)
+
 一款中文单人 3D 俯视角末世生存游戏。在海岸、湖畔、林场和镇中心之间自由探索。你可以找一处住宅加固入口，也可以带着物资去北岭广播站，试着联系其他幸存者。
 
 ## 开始游戏
@@ -66,7 +68,7 @@ npm run preview
 
 ## 在 Vercel 发布
 
-在 Vercel 导入 GitHub 仓库 `jz0204/zombie-world`，项目根目录选仓库根目录，生产分支选 `main`。首次连接后，推送到 `main` 会触发生产部署。项目无需数据库或环境变量。
+Vercel 已连接 GitHub 仓库 `jz0204/zombie-world`。推送到 `main` 会触发生产部署。项目根目录为仓库根目录，无需数据库或环境变量。
 
 `vercel.json` 指定 Vite 构建，测试通过后发布 `dist`。访问站点首页即可游玩，`/Pinefall.html` 为独立单文件版。请使用固定的生产域名游玩，临时预览域名的浏览器存档与生产站点分开。
 
