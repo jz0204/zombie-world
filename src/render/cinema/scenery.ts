@@ -42,7 +42,7 @@ function landscape(c: Paint, w: number, scene: SetName, lamps: number) {
     c.fillStyle = grad
     c.fillRect(0, y, w, height)
   }
-  const sky = scene === 'ridge' || scene === 'lantern',
+  const sky = scene === 'ridge' || scene === 'lantern' || scene === 'dusk',
     blue = scene === 'clinic',
     dark = scene === 'signal'
   const cool = blue || dark

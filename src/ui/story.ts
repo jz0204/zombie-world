@@ -7,7 +7,11 @@ import { icon } from './icons'
 import { chapters, dialogue, isSet, replyChoices, type Scene } from '../game/screenplay'
 import type { Chapter, Reply } from '../game/story'
 import type { Run } from '../game/state'
-import { Film } from '../render/cinema/film'
+import { castOf, Film } from '../render/cinema/film'
+
+export const filmLayers = `<div class="story-film" aria-hidden="true">
+  <canvas class="film-back"></canvas><canvas class="film-actor"></canvas><canvas class="film-air"></canvas>
+</div>`
 
 // A native modal keeps focus and pointer input out of the world underneath.
 // Only the story clock advances while it is open. Replay leaves the previous
@@ -160,9 +164,7 @@ export class StoryPlayer {
     )
     this.screen.innerHTML = `
       <div class="story-stills" aria-hidden="true">${chapters[chapter].map(({ image }) => `<div class="shot-${image}"></div>`).join('')}</div>
-      <div class="story-film" aria-hidden="true">
-        <canvas class="film-back"></canvas><canvas class="film-actor"></canvas><canvas class="film-air"></canvas>
-      </div>
+      ${filmLayers}
       <div class="story-shade"></div>
       <div class="story-tools">
         <button data-story="language">${languageButton()}</button>
@@ -297,17 +299,11 @@ export class StoryPlayer {
     if (isTitle) label = tr('开始旅程')
     if (image === 'arrival') label = this.replay ? tr('返回') : tr('进入松溪镇')
     if ((image === 'ridge' || this.screen.classList.contains('interlude')) && this.replay)
-      label = tr('返回日志')
+      label = this.run().player.hp <= 0 ? tr('返回') : tr('返回日志')
     next.innerHTML = image === 'reply' ? `<kbd>1</kbd>${tr(replyChoices.door)}` : label + icon('arrow', 22)
     this.autoButton()
     this.film?.dispose()
-    const { player, keeper, dog } = this.run()
-    this.film = new Film(image, this.screen, {
-      jacket: player.jacket,
-      bag: player.bag,
-      dog: dog.mode !== 'stray',
-      lamps: keeper.lit.length,
-    })
+    this.film = new Film(image, this.screen, castOf(this.run()))
     if (this.active) this.paint()
     this.score()
     if (

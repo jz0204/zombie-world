@@ -1,7 +1,8 @@
+import type { Run } from './state'
 import type { Chapter, Reply } from './story'
 
 export type SetName =
-  'arrival' | 'receiver' | 'garage' | 'clinic' | 'barley' | 'signal' | 'ridge' | 'lantern' | 'letter'
+  'arrival' | 'receiver' | 'garage' | 'clinic' | 'barley' | 'signal' | 'ridge' | 'lantern' | 'letter' | 'dusk'
 export type Shot = SetName | 'valley' | 'radio' | 'home' | 'market' | 'key' | 'reply'
 export type Scene = {
   image: Shot
@@ -158,6 +159,19 @@ export function dialogue(scene: Scene, reply?: Reply): Scene['lines'] {
   return scene.lines
 }
 
+// The last frame belongs to the results screen, not the archive. The
+// player's most distant milestone is still available to revisit from there.
+export function lastWords(run: Run) {
+  if (run.won) return '最后听见的，是小满在电台那头的笑声。'
+  if (run.active) return '信号还差一点。小满，别换台。'
+  if (run.keeper.returned) return '天黑了。明镜湖的灯，今晚还会亮。'
+  if (run.dog.mode !== 'stray') return '麦穗的鼻尖还是凉的，像我们遇见的那天。'
+  if (run.player.bag.fuse) return '我记得那张名单上的最后一行。小满上了船。'
+  if (run.player.bag.battery) return '下次吃饭，别再等我了。'
+  if (run.player.bag.radio) return '原来那句对不起，隔着电台也这么难说。'
+  return '我握紧那把钥匙，想起放学回家的路。'
+}
+
 export function isSet(image: Shot): image is SetName {
   return (
     image === 'arrival' ||
@@ -168,6 +182,7 @@ export function isSet(image: Shot): image is SetName {
     image === 'signal' ||
     image === 'barley' ||
     image === 'lantern' ||
-    image === 'letter'
+    image === 'letter' ||
+    image === 'dusk'
   )
 }

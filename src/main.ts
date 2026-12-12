@@ -86,7 +86,7 @@ function command(raw: string) {
   if (story.active) return
   const [id, arg] = raw.split(':')
   const prev = panels.page
-  if (game.dead && !['close', 'escape', 'restart', 'confirm', 'language'].includes(id)) return
+  if (game.dead && !['close', 'escape', 'restart', 'confirm', 'language', 'memory'].includes(id)) return
   if (prev === 'restart' && !['close', 'escape', 'confirm'].includes(id)) return
   switch (id) {
     case 'confirm':
@@ -130,7 +130,7 @@ function command(raw: string) {
       break
     case 'memory': {
       const chapter = unlocked(game.state).find((name) => name === arg)
-      if (chapter && prev === 'journal') story.show(chapter, true)
+      if (chapter && (prev === 'journal' || prev === 'dead')) story.show(chapter, true)
       break
     }
     case 'prologue':
@@ -201,7 +201,8 @@ function events() {
         break
       case 'dead':
       case 'success':
-        panels.show(e.type)
+        if (e.type === 'dead') panels.farewell()
+        else panels.show(e.type)
         input.clear()
         save()
         if (e.type === 'success' && !game.dead) story.show('ending')

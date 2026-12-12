@@ -9,7 +9,9 @@ import { isTrade } from '../game/keeper'
 import { keeperPanel, KeeperPortrait, lakeEntry } from './keeper'
 import { dishes, isDish } from '../game/outdoors'
 import { Fishing, fieldGuide, kitchen, trackResource } from './outdoors'
-import { chapters } from '../game/screenplay'
+import { filmLayers } from './story'
+import { castOf, Film } from '../render/cinema/film'
+import { chapters, lastWords } from '../game/screenplay'
 import { clues, deliveries, foundClues, mailCount, summary, unlocked } from '../game/story'
 import { START, MAX_AXE, timeText } from '../game/state'
 import { type Game } from '../game/simulation'
@@ -77,6 +79,15 @@ export class Panels {
   private keeper = new KeeperPortrait()
   private dog = new DogPortrait()
   private fishing = new Fishing()
+  private lastFrame?: Film
+  private farewellTime = 6.8
+  private reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  // Keep all result controls live during the short, cosmetic closing shot.
+  // Restoring a dead save shows the last frame rather than replaying a death.
+  farewell() {
+    this.farewellTime = this.reduced.matches ? 6.8 : 0
+    this.show('dead')
+  }
   private building = false
   private selected: Item = 'axe'
   private recipe: Item = 'fire'
@@ -114,6 +125,8 @@ export class Panels {
     }
     this.page = undefined
     this.site = undefined
+    this.lastFrame?.dispose()
+    this.lastFrame = undefined
     this.fishing.detach()
     this.dog.detach()
     this.keeper.detach()
@@ -350,8 +363,21 @@ export class Panels {
         return `${header('tower', tr('北岭广播站'))}<p>${g.state.won ? tr('频道里有人在报平安。小满和救援队每天早上八点会送来补给。') : g.state.active ? tr('信号传输中，保持在广播站周围 16 米内。') : can ? tr('我把对讲机接上控制台。等电台稳定了，就能给小满发信号。启动广播会引来感染者，留在控制台周围 16 米内坚守 60 秒，越界会暂停传输。') : tr('需要对讲机、蓄电池与保险丝。查看生存日志寻找线索。')}</p>
         <div class="line">${action('close', tr('返回'))}${can ? action('signal', tr('启动广播'), 'tower', 'primary') : action('journal', tr('生存日志'), 'journal')}</div>`
       }
-      case 'dead':
-        return `<div class="eyebrow">${icon('skull', 20)} ${format('第 {0} 天', g.day)} · ${tr(g.state.cause)}</div><h1>${tr('你未能幸存')}</h1>${this.stats()}<div class="line">${action('language', languageButton())}${action('restart', tr('重新开始'), 'reset', 'primary')}</div>`
+      case 'dead': {
+        const chapter = unlocked(g.state).at(-1)!
+        const memory =
+          chapter === 'prologue'
+            ? tr('重温序章')
+            : chapter === 'ending'
+              ? tr('重温终章')
+              : tr(chapters[chapter][0].place)
+        return `<div class="eyebrow">${icon('skull', 20)} ${format('第 {0} 天', g.day)} · ${tr(g.state.cause)}</div>
+          <h1>${tr('你未能幸存')}</h1><p>${tr(lastWords(g.state))}</p>
+          ${this.stats()}
+          <div class="last-actions">${action('restart', tr('重新开始'), 'reset', 'primary')}
+          ${action('memory:' + chapter, memory, 'film')}
+          ${action('language', languageButton())}</div>`
+      }
       case 'success':
         return `<div class="eyebrow">${icon('tower', 20)} ${tr('北岭广播站')}</div><h1>${tr('海峡那头的回音')}</h1><p>${tr('小满和诊所的人在对岸安顿下来了。救援队每天早上八点会往松溪镇空投补给。开箱时，记得看看她夹在里面的信。')}</p>${this.stats()}<div class="line">${action('close', tr('继续生存'), 'play', 'primary')}</div>`
       case 'restart':
@@ -359,6 +385,10 @@ export class Panels {
     }
   }
   update(dt: number) {
+    if (this.lastFrame) {
+      this.farewellTime = this.reduced.matches ? 6.8 : Math.min(6.8, this.farewellTime + dt)
+      this.lastFrame.draw(this.farewellTime, this.reduced.matches)
+    }
     if (this.page === 'dog') this.dog.update(dt)
     if (this.page === 'keeper') this.keeper.update(dt)
     if (this.page === 'character') this.character.update(dt)
@@ -377,16 +407,22 @@ export class Panels {
           .join('')}</nav>`
       : ''
     const scroll = this.overlay.querySelector('.panel-' + page)?.scrollTop ?? 0
+    this.lastFrame?.dispose()
+    this.lastFrame = undefined
     this.fishing.detach()
     this.dog.detach()
     this.keeper.detach()
     this.character.detach()
     this.overlay.hidden = false
-    this.overlay.innerHTML = `<div class="panel ${nav ? 'wide' : ''} panel-${page}" role="dialog" aria-modal="true">${top}${page !== 'dead' ? close() : ''}<div class="panel-body">${this.content(page)}</div></div>`
+    this.overlay.innerHTML = `${page === 'dead' ? filmLayers : ''}<div class="panel ${nav ? 'wide' : ''} panel-${page}" role="dialog" aria-modal="true">${top}${page !== 'dead' ? close() : ''}<div class="panel-body">${this.content(page)}</div></div>`
     if (scroll) this.overlay.querySelector('.panel')!.scrollTop = scroll
     if (page === 'sleep' && this.building && this.site) paintFarm(this.overlay, this.g, this.site)
     if (page === 'fish') this.fishing.attach(this.overlay.querySelector('canvas')!, this.g)
     if (page === 'dog') this.dog.attach(this.overlay.querySelector('canvas')!)
+    if (page === 'dead') {
+      this.lastFrame = new Film('dusk', this.overlay, castOf(this.g.state))
+      this.lastFrame.draw(this.farewellTime, this.reduced.matches)
+    }
     if (page === 'keeper') this.keeper.attach(this.overlay.querySelector('canvas')!)
     if (page === 'character') this.character.attach(this.g, this.overlay)
     if (page === 'map') this.hud.map.attach($('#bigmap'))

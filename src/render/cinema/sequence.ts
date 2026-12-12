@@ -34,6 +34,7 @@ const mobile: Record<SetName, [number, number]> = {
   signal: [0.765, 2.184],
   barley: [0.804, 2.215],
   ridge: [0.58, 1.436],
+  dusk: [0.695, 2.554],
 }
 export function projection(lens: Lens, w: number, h: number, name: SetName) {
   const portrait = ease(1.28, 0.615, w / h)
@@ -128,9 +129,9 @@ export class Sequence {
         this.item = add(walkie())
         break
       default:
-        this.scenery = add(roadside(name === 'barley', name === 'ridge'))
+        this.scenery = add(roadside(name === 'barley', name === 'ridge' || name === 'dusk'))
         if (name !== 'barley') this.item = add(houseKey())
-        if (name === 'barley' || (name === 'ridge' && cast.dog)) {
+        if (name === 'barley' || ((name === 'ridge' || name === 'dusk') && cast.dog)) {
           this.dog = new Collie()
           this.stage.add(this.dog.root)
         }
@@ -192,12 +193,12 @@ export class Sequence {
       this.item.rotation.set(...prop.rotation, 'YXZ')
     }
     if (this.dog) {
-      const close = name === 'barley'
+      const close = name === 'barley' || name === 'dusk'
       this.dog.pose(
         {
           mode: 'stay',
-          x: close ? 0.218 : 0.656,
-          z: close ? 1.326 : -0.165,
+          x: name === 'dusk' ? 0.353 : close ? 0.218 : 0.656,
+          z: name === 'dusk' ? 1.506 : close ? 1.326 : -0.165,
           yaw: close ? Math.PI - 0.042 : -0.41,
           finds: 0,
           stride: 0,

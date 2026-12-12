@@ -4,7 +4,7 @@ import { Vector3 } from 'three'
 import { World } from '../src/game/world'
 import { Game } from '../src/game/simulation'
 import { decodeRun } from '../src/game/save'
-import { chapters, dialogue, isSet, replyChoices } from '../src/game/screenplay'
+import { chapters, dialogue, isSet, lastWords, replyChoices } from '../src/game/screenplay'
 import { deliveries, unlocked } from '../src/game/story'
 import { english } from '../src/ui/english'
 import { blocking } from '../src/render/cinema/blocking'
@@ -205,4 +205,40 @@ test('Independent film lights leave the portrait path unchanged', () => {
   raster.portrait(actor.root, dest, 70, 1)
   assert.deepEqual(dest.col, original)
   actor.dispose()
+})
+
+test('The farewell follows each milestone, prioritizes contact and never writes a new outcome', () => {
+  const g = new Game(world)
+  const lines = new Set<string>()
+  const check = () => {
+    const before = JSON.stringify(g.state)
+    const text = lastWords(g.state)
+    assert(english[text])
+    lines.add(text)
+    assert.equal(JSON.stringify(g.state), before)
+  }
+  check()
+  for (const id of ['radio', 'battery', 'fuse'] as const) {
+    g.bag[id] = 1
+    check()
+  }
+  g.state.dog.mode = 'follow'
+  check()
+  g.state.keeper.returned = true
+  check()
+  g.state.active = true
+  check()
+  g.state.active = false
+  g.state.won = true
+  check()
+  assert.equal(lines.size, 8)
+  for (const companion of [true, false]) {
+    const start = blocking('dusk', 0, companion)
+    const end = blocking('dusk', 6.8, companion)
+    assert.equal(start.motion.kneel, 0)
+    assert.equal(end.motion.kneel, 1)
+    assert.equal(end.motion.blink, 1)
+    assert.equal(start.prop?.visible, false)
+    assert(end.prop?.visible)
+  }
 })

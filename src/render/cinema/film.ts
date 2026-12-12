@@ -1,5 +1,6 @@
 import { Vector3 } from 'three'
 import { isSet, type Shot } from '../../game/screenplay'
+import type { Run } from '../../game/state'
 import type { Pulse } from '../../game/story'
 import { clamp, Random, TAU } from '../../game/math'
 import { ease, envelope } from '../motion'
@@ -103,6 +104,7 @@ function weather(c: Paint, image: Shot, w: number, h: number, t: number) {
   const r = new Random(942)
   const leaves =
     image === 'arrival' ||
+    image === 'dusk' ||
     image === 'market' ||
     image === 'barley' ||
     image === 'receiver' ||
@@ -192,6 +194,9 @@ function spill(c: Paint, w: number, h: number, shot: Shot, t: number, { project,
   c.restore()
 }
 
+export function castOf({ player, keeper, dog }: Run): Cast {
+  return { jacket: player.jacket, bag: player.bag, dog: dog.mode !== 'stray', lamps: keeper.lit.length }
+}
 export class Film {
   private sequence?: Sequence
   private last = -Infinity
@@ -202,7 +207,7 @@ export class Film {
   private quality = 1
   private slowFrames = 0
   private tx?: { start: number; duration: number }
-  private art: HTMLElement
+  private art: HTMLElement | null
   private back: HTMLCanvasElement
   private actor: HTMLCanvasElement
   private effects: Paint
@@ -211,7 +216,7 @@ export class Film {
     root: HTMLElement,
     private cast: Cast,
   ) {
-    this.art = root.querySelector('.shot-' + image)!
+    this.art = root.querySelector('.shot-' + image)
     this.back = root.querySelector('.film-back')!
     this.actor = root.querySelector('.film-actor')!
     this.effects = root.querySelector<HTMLCanvasElement>('.film-air')!.getContext('2d')!
@@ -235,7 +240,7 @@ export class Film {
       c.canvas.width = w
       c.canvas.height = h
       if (isSet(image)) paintScenery(this.back, w, h, image, this.cast.lamps)
-      else {
+      else if (art) {
         const style = getComputedStyle(art)
         const view = art.getBoundingClientRect()
         const k = Math.max(view.width / 1672, view.height / 941) * scale

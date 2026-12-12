@@ -33,6 +33,45 @@ export function blocking(name: SetName, t: number, companion = false): Take {
   const hold = (a: number, b: number, c: number, d: number) => envelope(t, a, b, c, d)
   const breath = wave(t, 0)
   switch (name) {
+    case 'dusk': {
+      const knee = easeAt(0.22, 1.81)
+      const reach = easeAt(1.69, 2.61)
+      const lift = easeAt(2.52, 3.89)
+      const rest = easeAt(4.21, 6.42)
+      const fold = hold(0.19, 1.29, 1.84, 3.17)
+      const key: V = [
+        0.201 - 0.113 * rest,
+        0.765 + 0.48 * lift - 0.132 * rest,
+        0.263 + 0.351 * lift - 0.093 * rest,
+      ]
+      const nod = easeAt(3.77, 5.97)
+      return {
+        lens: {
+          x: companion ? 0.804 : 0.729,
+          height: 1.248 - 0.356 * knee + 0.153 * lift,
+          field: 2.68 - (companion ? 0.272 : 0.821) * easeAt(0, 6.27),
+          yaw: 1.004 + 0.298 * lift - 0.216 * rest,
+          tilt: 0.182 - 0.111 * knee + 0.06 * rest,
+        },
+        motion: {
+          kneel: knee,
+          bend: 0.137 + 0.411 * fold + 0.206 * nod,
+          pitch: 0.237 + 0.089 * fold + 0.116 * nod,
+          tilt: -0.106 * fold + 0.091 * rest,
+          twist: -0.134 * fold,
+          look: companion ? 0.219 * (1 - nod) : 0.096,
+          blink: easeAt(4.12, 4.94),
+          left: { at: plus(key, 0, 0.093, 0.006), weight: reach },
+          right: { at: [-0.145, 0.762, 0.418], weight: knee },
+        },
+        touch: hold(2.714, 3.484, 4.068, 5.977),
+        prop: {
+          at: key,
+          rotation: [0.239 * breath * (1 - rest), 0.822, -0.211 * breath * (1 - rest)],
+          visible: t > 2.495,
+        },
+      }
+    }
     case 'arrival':
     case 'ridge': {
       const home = name === 'ridge'
