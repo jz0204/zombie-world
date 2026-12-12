@@ -43,6 +43,11 @@
   background-image: url('./story/valley.webp');
   background-position: 64% 32%;
 }
+/* Keep the next shot ready for an immediate cut. The last two panels
+   are fetched only once the player actually starts the prologue. */
+.cover .story-stills :is(.shot-home, .shot-market) {
+  background-image: none;
+}
 .story-stills .shot-radio {
   background-image: url('./story/radio.webp');
   background-position: 76% 30%;

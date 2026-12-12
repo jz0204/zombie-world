@@ -97,7 +97,7 @@ svg {
   display: block;
   width: 100%;
   aspect-ratio: 1;
-  background-image: url(/supplies.png);
+  background-image: url('./supplies.webp');
   background-position: var(--ax) var(--ay);
   background-size: 400% 400%;
   background-repeat: no-repeat;

@@ -83,4 +83,4 @@ Vercel 已连接 GitHub 仓库 `jz0204/zombie-world`。推送到 `main` 会触�
 
 ## 素材与许可
 
-建筑、植被、车辆、人物和场景由项目代码生成。头像和物品图集在 `public/supplies.png`。剧情插画存放在 `src/ui/story`。Three.js 使用 MIT 许可，Barlow Condensed 和标题使用的 Ma Shan Zheng 字体子集使用 SIL Open Font License 1.1。构建会将第三方许可写入 `dist/credits.txt` 并嵌入单文件版。
+建筑、植被、车辆、人物和场景由项目代码生成。头像和物品图集的原图保存在 `public/supplies.png`，游戏加载压缩版 `src/ui/supplies.webp`。剧情插画存放在 `src/ui/story`。Three.js 使用 MIT 许可，Barlow Condensed 和标题使用的 Ma Shan Zheng 字体子集使用 SIL Open Font License 1.1。构建会将第三方许可写入 `dist/credits.txt` 并嵌入单文件版。
