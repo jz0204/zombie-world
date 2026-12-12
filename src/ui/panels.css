@@ -695,3 +695,227 @@
     margin-top: 9px;
   }
 }
+
+/* The scrap is part of the open container, so reading it costs no game time. */
+.field-note {
+  position: relative;
+  margin: 17px 0;
+  padding: 13px 16px 12px;
+  background:
+    linear-gradient(105deg, #fff9dc24, transparent 61%, #956b3933),
+    repeating-linear-gradient(transparent 0 23px, #78592d18 23px 24px), #ead5a8;
+  color: #433624;
+  clip-path: polygon(0 0, 94% 0, 100% 14px, 100% 99%, 73% 100%, 22% 99%, 0 100%);
+}
+.field-note::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 6%;
+  height: 14px;
+  background: #be9c68;
+}
+.field-note b {
+  font-size: 15px;
+}
+.field-note p {
+  font:
+    600 14px/1.7 'STSong',
+    'Songti SC',
+    'Noto Serif CJK SC',
+    serif;
+  color: #362d21;
+  margin: 5px 0;
+  text-wrap: pretty;
+}
+.panel .field-note small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  justify-content: end;
+  font-size: 12px;
+  color: #695033;
+}
+.panel-journal h3 {
+  justify-content: space-between;
+}
+.panel-journal h3 small {
+  color: var(--gold);
+  font: 600 16px var(--digits);
+}
+.panel-journal .journal-links {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.journal-links .action {
+  padding: 0 9px;
+  gap: 6px;
+}
+.panel-journal .archive {
+  margin: 12px 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.archive details {
+  background: #42392b91;
+  border: 1px solid #dbac604a;
+  border-radius: 4px;
+}
+.panel-journal summary,
+.archive > div {
+  display: flex;
+  min-height: 39px;
+  align-items: center;
+  list-style: none;
+  gap: 8px;
+  padding: 6px 9px;
+  font-size: 13px;
+}
+.panel-journal summary {
+  color: #f5dfae;
+  cursor: pointer;
+}
+.panel-journal summary::-webkit-details-marker {
+  display: none;
+}
+.panel-journal summary:focus-visible {
+  outline: 2px solid var(--gold);
+}
+.panel-journal summary:hover {
+  color: #ffcc65;
+}
+.panel-journal .i-hide {
+  margin-left: auto;
+}
+.panel-journal details[open] .i-hide {
+  transform: rotate(180deg);
+}
+.archive .art {
+  width: 23px;
+}
+.archive > div {
+  color: #b2ad98;
+  border: 1px dashed #d8c49836;
+  border-radius: 4px;
+}
+.archive p {
+  margin: 0;
+  padding: 3px 12px 12px;
+  font-size: 13.5px;
+  color: var(--paper);
+}
+.panel-journal .survival-tips summary {
+  padding: 0;
+  min-height: 28px;
+  font-size: 15px;
+}
+@media (max-height: 610px) and (min-width: 660px) {
+  .panel-loot:has(.field-note) {
+    width: min(650px, 94vw);
+  }
+  .panel-loot .field-note {
+    width: 41%;
+    float: left;
+    margin: 16px 16px 8px 0;
+  }
+  .panel-loot .field-note p {
+    font-size: 13px;
+  }
+  .panel-loot .rows {
+    gap: 4px;
+    margin-top: 12px;
+  }
+  .panel-loot .line {
+    clear: both;
+  }
+  .panel-loot .panel-body:has(.field-note) {
+    padding: 12px 18px;
+  }
+}
+@media (max-width: 390px) {
+  .panel-journal .action {
+    font-size: 13px;
+  }
+  .journal-links .action.primary:not(:nth-child(2)) {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-height: 478px) and (min-width: 660px) {
+  .panel-loot:has(.field-note) .load {
+    position: absolute;
+    right: 62px;
+    top: 10px;
+    margin: 0;
+  }
+  .panel-loot:has(.field-note) .row {
+    min-height: 35px;
+    padding-block: 3px;
+  }
+  .panel-loot:has(.field-note) .row .art {
+    width: min(31px, 8vh);
+  }
+  .panel-loot:has(.field-note) .line:last-child {
+    margin-top: 7px;
+  }
+}
+@media (max-height: 350px) and (min-width: 660px) {
+  .panel-loot:has(.field-note) .row {
+    min-height: 32px;
+    padding-block: 2px;
+  }
+}
+
+.mailbox {
+  margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.mailbox h3 {
+  flex-basis: 100%;
+  margin-bottom: 6px;
+}
+.mailbox h3 small {
+  margin-left: auto;
+}
+.mailbox input {
+  opacity: 0;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+}
+.mailbox label {
+  cursor: pointer;
+  background: #383931;
+  color: var(--paper);
+  border: 1px solid #dfc19445;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 34px;
+  font: 600 18px var(--digits);
+  border-radius: 3px;
+}
+.mailbox label:hover {
+  color: var(--gold);
+}
+.mailbox input:focus-visible + label {
+  outline: 2px solid var(--gold);
+}
+.mailbox input:checked + label {
+  color: #27221b;
+  background: #ebbf65;
+}
+.mailbox .field-note {
+  order: 1;
+  margin: 2px 0 0;
+  width: 100%;
+  min-height: 106px;
+}
+.mailbox input:not(:checked) + label + .field-note {
+  display: none;
+}

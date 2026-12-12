@@ -1,4 +1,5 @@
 import type { Sound } from './game/state'
+import { knock, type Pulse } from './game/story'
 import { soundPref } from './game/save'
 
 // All loops and one-shots are synthesized locally after the first user gesture.
@@ -66,6 +67,7 @@ export class AudioEngine {
     delay = 0,
     pan = 0,
     output = this.bus!,
+    sustain = false,
   ) {
     const c = this.ctx!,
       t = c.currentTime + delay,
@@ -74,6 +76,7 @@ export class AudioEngine {
     panner.pan.value = pan
     env.gain.setValueAtTime(0.0001, t)
     env.gain.exponentialRampToValueAtTime(level, t + Math.min(0.035, dur * 0.18))
+    if (sustain) env.gain.setValueAtTime(level, t + dur - 0.042)
     env.gain.exponentialRampToValueAtTime(0.0001, t + dur)
     env.connect(panner)
     panner.connect(output)
@@ -106,7 +109,14 @@ export class AudioEngine {
       this.score = undefined
     }
   }
-  cue(scene: 'valley' | 'radio' | 'home' | 'market') {
+  transmission(pulse: Pulse, delay = 0, incoming = false) {
+    if (!this.ctx || this.muted || !this.score) return
+    const length = pulse === 'short' ? 0.14 : 0.48
+    const hz = incoming ? 733 : 587
+    this.tone(hz, hz, length, 0.085, 'sine', delay, 0, this.score, true)
+    this.tone(3300, 170, 0.08, 0.093, 'noise', delay, -0.12, this.score)
+  }
+  cue(scene: 'valley' | 'radio' | 'home' | 'market' | 'key' | 'reply') {
     this.stopScore()
     if (!this.ctx || this.muted) return
     const out = (this.score = this.ctx.createGain())
@@ -118,19 +128,16 @@ export class AudioEngine {
     }
     const staticBurst = (delay: number, volume: number) =>
       this.tone(3800, 350, 0.85, volume, 'noise', delay, -0.15, out)
-    if (scene === 'radio' || scene === 'market') staticBurst(0.02, 0.14)
-    if (scene === 'radio' || scene === 'home') {
+    if (scene === 'radio' || scene === 'market' || scene === 'reply') staticBurst(0.02, 0.14)
+    if (scene === 'radio' || scene === 'home' || scene === 'reply') {
       // Two short pulses, one long. The same rhythm comes back as
       // the sound of knuckles against the door in the flashback.
-      for (const [at, length] of [
-        [0.36, 0.14],
-        [0.66, 0.14],
-        [1.08, 0.57],
-      ]) {
-        if (scene === 'radio') {
-          this.tone(733, 733, length * 1.6, 0.125, 'sine', at, 0, out)
-          staticBurst(at, 0.039)
+      for (const [i, pulse] of knock.entries()) {
+        const at = [0.36, 0.66, 1.08][i]
+        if (scene !== 'home') {
+          this.transmission(pulse, at, true)
         } else {
+          const length = pulse === 'short' ? 0.14 : 0.57
           this.tone(191, 128, length + 0.1, 0.21, 'triangle', at, 0.23, out)
           this.tone(1800, 520, 0.09, 0.24, 'noise', at, 0.2, out)
         }
@@ -141,6 +148,8 @@ export class AudioEngine {
       radio: [73.42, 220, 261.63, 329.63, 293.66],
       home: [87.31, 220, 349.23, 440, 392],
       market: [65.41, 196, 293.66, 329.63, 220],
+      key: [73.42, 110, 220, 164.81, 146.83],
+      reply: [98, 196, 293.66, 392, 493.88],
     }[scene]
     for (const [i, hz] of notes.entries()) {
       note(hz, [0, 1.58, 2.15, 3.73, 4.52][i], i ? 3.8 : 7.5, i ? 0.068 : 0.108, i % 2 ? 0.32 : -0.32)

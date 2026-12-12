@@ -530,10 +530,11 @@ export class Game {
         s.signal = SIGNAL_TIME
         s.active = false
         s.won = true
-        this.log('成功联络到其他幸存者')
-        this.sound('good')
+        this.log('接通海峡对岸的电台')
+        this.daily()
         this.events.push({ type: 'success' })
         this.save()
+        return true
       }
     }
     this.daily()
@@ -785,7 +786,9 @@ export class Game {
     for (let i = 0; i < steps && !this.dead; i++) {
       const step = dt / steps
       this.moveHero(step, input)
-      this.tickWorld(step)
+      // End the frame at the winning instant. A later substep must not
+      // kill the player before the saved ending can be shown.
+      if (this.tickWorld(step)) return
       for (const e of this.nearby) this.enemy(e, step)
     }
   }

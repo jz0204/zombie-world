@@ -1,4 +1,5 @@
 import { canDrop, contents, count, items, recipes, type Item } from '../game/items'
+import { clues, deliveries, foundClues, mailCount, summary } from '../game/story'
 import { START, MAX_AXE, timeText } from '../game/state'
 import { type Game } from '../game/simulation'
 import { district, type Site } from '../game/world'
@@ -43,7 +44,7 @@ const help = [
   ['B / Tab', '背包', '使用、丢下物品或查看状态'],
   ['K', '制作', '制作绷带、修理装备、搭建营地'],
   ['M', '区域地图', '拖动浏览，点击设置或移除标记'],
-  ['J', '生存日志', '查看任务线索和生存记录'],
+  ['J', '生存日志', '查阅线索、随箱来信，重温剧情'],
   ['滚轮', '调整视角', '拉近或拉远镜头、缩放地图'],
   ['H', '查看操作', '手机可点击右上角的暂停键查看指南'],
   ['Esc', '暂停 / 返回', '在暂停菜单中手动存档或重新开始'],
@@ -179,7 +180,18 @@ export class Panels {
   private loot() {
     const site = this.site!,
       stock = this.g.loot(site)
-    return `${header('pack', site.label)}${this.burden()}
+    const note =
+      clues.find((c) => c.site === site.id) ||
+      (site.id.startsWith('supply') ? deliveries(this.g.state).find((c) => c.site === site.id) : undefined)
+    const collected = note && ('item' in note ? this.g.bag[note.item] : note.collected)
+    const paper = note
+      ? `<div class="field-note">
+      <b>${note.title}</b>
+      <p>${note.text}</p>
+      <small>${icon(collected ? 'check' : 'journal', 14)}${collected ? '已收入生存日志' : 'item' in note ? '拿取' + items[note.item].name + '后收入日志' : '领取物资后收入日志'}</small>
+    </div>`
+      : ''
+    return `${header('pack', site.label)}${this.burden()}${paper}
       <div class="rows">${contents(stock)
         .map(
           (id) => `
@@ -189,17 +201,45 @@ export class Panels {
       <div class="line">${action('close', '离开')}${action('take', keycap('E') + '全部拿取', undefined, 'primary')}</div>`
   }
   private journal() {
-    return `<div class="split"><section>${header('tower', '最后的信号')}
-      <p>妹妹小满在便利店门口留了一部对讲机。找到它，修好北岭广播站，把我们小时候的暗号发出去。</p>
+    const { state, bag } = this.g
+    const found = foundClues(bag)
+    const mail = deliveries(state).filter((letter) => letter.collected)
+    const cards = clues
+      .map(({ item, place, title, text }) =>
+        bag[item]
+          ? `<details name="archive"><summary>${sprite(items[item].icon)}${title}${icon('hide', 16)}</summary><p>${text}</p></details>`
+          : `<div>${icon('pin', 16)}${place} · 待搜寻</div>`,
+      )
+      .join('')
+    const pages = mail
+      .map(
+        ({ number, title, text }, i) =>
+          `<input type="radio" name="mail" id="letter-${number}" ${i === mail.length - 1 ? 'checked' : ''}>
+        <label for="letter-${number}" title="${title}" aria-label="${title}">${number}</label>
+        <div class="field-note"><b>${title}</b><p>${text}</p></div>`,
+      )
+      .join('')
+    const mailbox = state.won
+      ? `<div class="mailbox">
+      <h3>${icon('letter', 19)}小满的来信<small>${mail.length} / ${mailCount}</small></h3>
+      ${pages || '<p>看看救援队送来的空投，箱子里也许夹着信。</p>'}
+    </div>`
+      : ''
+    return `<div class="split"><section>${header('tower', state.won ? '海峡那头的回音' : '最后的信号')}
+      <p>${summary(state)}</p>
       <div class="task-list">${goals
         .map(([key, title]) => {
-          const done =
-            key === 'won' || key === 'active' ? this.g.state[key] || this.g.state.won : this.g.bag[key]
+          const done = key === 'won' || key === 'active' ? state[key] || state.won : bag[key]
           return `<div class="${done ? 'done' : ''}">${icon(done ? 'check' : 'task', 18)}${title}</div>`
         })
-        .join('')}</div><div class="line">${action('prologue', '重温序章', 'film')}${action('map', '查看地图', 'map', 'primary')}</div></section>
-      <aside><h3>生存记录</h3><div class="log">${this.g.state.history.map((i) => '<p>' + i + '</p>').join('') || '<p>第 1 天  16:20   抵达松溪镇</p>'}</div>
-      <h3>生存贴士</h3><p>木料堆和碎布可用来制作营火。在室外放置后，可以休息 8 小时。</p><p>在住宅门口互动，可用木材和零件加固入口。在背包中存放的物品会留在原地。</p><p>放大地图寻找水井，可以打水。</p></aside></div>${this.stats()}`
+        .join(
+          '',
+        )}</div><div class="line journal-links">${action('prologue', '重温序章', 'film')}${state.won ? action('ending', '重温终章', 'film') : ''}${action('map', '查看地图', 'map', 'primary')}</div>${mailbox}</section>
+      <aside>
+      <h3>沿途线索<small>${found.length} / ${clues.length}</small></h3>
+      <div class="archive">${cards}</div>
+      <h3>生存记录</h3><div class="log">${state.history.map((i) => '<p>' + i + '</p>').join('') || '<p>第 1 天  16:20   抵达松溪镇</p>'}</div>
+      <details class="survival-tips"><summary>生存贴士${icon('hide', 16)}</summary><p>木料堆和碎布可用来制作营火。在室外放置后，可以休息 8 小时。</p><p>在住宅门口互动，可用木材和零件加固入口。在背包中存放的物品会留在原地。</p><p>放大地图寻找水井，可以打水。</p></details></aside></div>${this.stats()}`
   }
   private mapPanel() {
     return `<div class="map-paper"><canvas id="bigmap"></canvas>
@@ -252,13 +292,13 @@ export class Panels {
         return `${header('moon', '休息 8 小时')}<p>在${this.site!.label}旁休息可以恢复 46 点生命和全部体力，将消耗 18 点饱食度和 23 点水分。</p>${g.restError ? '<p class="lack">' + g.restError + '</p>' : ''}<div class="line">${action('close', '返回')}${g.restError ? '' : action('rest', '开始休息', 'moon', 'primary')}</div>`
       case 'radio': {
         const can = g.bag.radio && g.bag.fuse && g.bag.battery && !g.state.won && !g.state.active
-        return `${header('tower', '北岭广播站')}<p>${g.state.won ? '广播信号已恢复。幸存者会每天早晨送来补给。' : g.state.active ? '信号传输中，保持在广播站周围 16 米内。' : can ? '启动广播会引来感染者。留在控制台周围 16 米内守住 60 秒，越界会暂停传输。' : '需要对讲机、蓄电池与保险丝。查看生存日志寻找线索。'}</p>
+        return `${header('tower', '北岭广播站')}<p>${g.state.won ? '频道里有人在报平安。小满和救援队每天早上八点会送来补给。' : g.state.active ? '信号传输中，保持在广播站周围 16 米内。' : can ? '我把对讲机接上控制台。等电台稳定了，就能给小满发信号。启动广播会引来感染者，留在控制台周围 16 米内坚守 60 秒，越界会暂停传输。' : '需要对讲机、蓄电池与保险丝。查看生存日志寻找线索。'}</p>
         <div class="line">${action('close', '返回')}${can ? action('signal', '启动广播', 'tower', 'primary') : action('journal', '生存日志', 'journal')}</div>`
       }
       case 'dead':
         return `<div class="eyebrow">${icon('skull', 20)} 第 ${g.day} 天 · ${g.state.cause}</div><h1>你未能幸存</h1>${this.stats()}<div class="line">${action('restart', '重新开始', 'reset', 'primary')}</div>`
       case 'success':
-        return `<div class="eyebrow">${icon('tower', 20)} 北岭广播站</div><h1>收到了，你还在！</h1><p>无线电里传来了回应。附近的幸存者会在每天早上八点送来空投，继续在松溪镇活下去。</p>${this.stats()}<div class="line">${action('close', '继续生存', 'play', 'primary')}</div>`
+        return `<div class="eyebrow">${icon('tower', 20)} 北岭广播站</div><h1>海峡那头的回音</h1><p>小满和诊所的人在对岸安顿下来了。救援队每天早上八点会往松溪镇空投补给。开箱时，记得看看她夹在里面的信。</p>${this.stats()}<div class="line">${action('close', '继续生存', 'play', 'primary')}</div>`
       case 'restart':
         return `${header('reset', '重新开始生存？')}<p>当前存档会被替换，本次生存进度将无法恢复。</p><div class="line">${action('close', '取消')}${action('confirm', '确认重新开始', 'reset', 'danger')}</div>`
     }

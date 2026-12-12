@@ -402,6 +402,7 @@
   .story-copy br {
     display: none;
   }
+  .finale .story-copy br,
   .cover .story-copy br {
     display: initial;
   }
@@ -484,5 +485,128 @@
   #story [data-story='next'] svg {
     transition: none;
     animation: none;
+  }
+}
+
+/* The player transmits the signal only after the defence has been saved. */
+.story-stills .shot-key {
+  background-image: url('./story/key.webp');
+  background-position: 68% 59%;
+}
+.story-stills .shot-reply {
+  background-image: url('./story/reply.webp');
+  background-position: 71% 35%;
+}
+#story.finale :is(.story-track, [data-story='auto']),
+#story.sending .story-controls,
+#story:not(.sending) .story-key {
+  display: none;
+}
+.story-key {
+  margin-top: clamp(23px, 4vh, 52px);
+}
+.story-phrase {
+  display: flex;
+  align-items: center;
+  gap: 1.15em;
+  color: var(--gold-ink);
+  min-height: 28px;
+  font-size: clamp(16px, 1.37vw, 25px);
+  letter-spacing: 0.045em;
+}
+.story-phrase span {
+  display: flex;
+  gap: 0.36em;
+  align-items: center;
+}
+.story-phrase i {
+  border: 1.5px solid var(--gold-ink);
+  width: 0.76em;
+  height: 0.76em;
+  border-radius: 8px;
+  background: #060b0db5;
+}
+.story-phrase .long {
+  width: 2.65em;
+}
+.story-phrase .lit {
+  background: #ffce69;
+  box-shadow: 0 0 12px #ffaa459e;
+}
+.story-phrase .retry {
+  color: #ffb595;
+}
+.pulse-controls {
+  display: flex;
+  gap: 1.25em;
+  margin-top: 1.12em;
+  font-size: clamp(16px, 1.3vw, 25px);
+}
+.pulse-controls button {
+  color: #191813;
+  height: 3.1em;
+  padding: 0 1.55em;
+  gap: 0.75em;
+  background: linear-gradient(110deg, #ffd071, #efad48);
+  border-radius: 3px;
+  letter-spacing: 0.1em;
+}
+.pulse-controls [data-story='long'] {
+  background: linear-gradient(110deg, #fff1d7, #ebd3a7);
+}
+.pulse-controls button:active {
+  transform: translateY(2px);
+}
+.pulse-controls kbd {
+  color: inherit;
+  border-color: currentColor;
+  background: none;
+  box-shadow: none;
+}
+.pulse-controls button:disabled {
+  opacity: 0.67;
+}
+@media (pointer: coarse) {
+  .pulse-controls kbd {
+    display: none;
+  }
+  .pulse-controls button {
+    min-width: 7em;
+  }
+}
+@media (max-width: 480px) {
+  .pulse-controls {
+    gap: 14px;
+  }
+  .pulse-controls button {
+    padding: 0 1.25em;
+  }
+  .story-phrase {
+    gap: 14px;
+    font-size: 15px;
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  .story-stills .shot-key {
+    height: 68%;
+    mask-image: linear-gradient(black 80%, transparent);
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .story-key {
+    margin-top: 3.1vh;
+  }
+  .story-phrase {
+    font-size: 14px;
+  }
+  .pulse-controls {
+    margin-top: 9px;
+    font-size: 15px;
+  }
+  .pulse-controls button {
+    height: 40px;
+  }
+  .sending .story-shade {
+    background: linear-gradient(64deg, #030d0dee, transparent 65%);
   }
 }

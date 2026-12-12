@@ -24,9 +24,9 @@ const panels = new Panels(game, hud)
 const audio = new AudioEngine()
 const story = new StoryPlayer(
   audio,
-  (replay) => {
+  (chapter, replay) => {
     input.clear()
-    if (!replay) {
+    if (!replay && chapter === 'prologue') {
       game.state.prologueSeen = true
       save()
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -108,7 +108,10 @@ function command(raw: string) {
       toggleSound()
       break
     case 'prologue':
-      story.show(true)
+      story.show('prologue', true)
+      break
+    case 'ending':
+      if (game.state.won) story.show('ending', true)
       break
     case 'crouch':
       if (!prev) {
@@ -159,6 +162,7 @@ function events() {
         panels.show(e.type)
         input.clear()
         save()
+        if (e.type === 'success' && !game.dead) story.show('ending')
         break
       case 'save':
         save()
@@ -170,6 +174,10 @@ function frame(now: number) {
   const dt = last ? Math.min(0.12, Math.max(0.001, (now - last) / 1000)) : 0.016
   story.update(dt)
   const playing = !story.active && !panels.page
+  if (resuming && !waiting && !story.active) {
+    resuming = false
+    hud.notice('进度已恢复，移动或攻击继续生存')
+  }
   if (playing || requested || waiting || !view.ready) {
     if (playing && view.ready) {
       time += dt
@@ -184,10 +192,6 @@ function frame(now: number) {
     if (waiting && view.ready) {
       waiting = false
       document.getElementById('loading')?.remove()
-      if (resuming) {
-        resuming = false
-        hud.notice('进度已恢复，移动或攻击继续生存')
-      }
     }
     effects.draw(dt)
     hud.update(dt)
@@ -215,7 +219,16 @@ document.addEventListener('visibilitychange', () => {
 panels.muted = audio.muted
 hud.soundIcon(!audio.muted)
 if (game.dead) panels.show('dead')
-else if (!game.state.prologueSeen) story.show()
+// A shared link can play the opening over an existing save. Consume the
+// request once so an ordinary refresh still resumes the same survivor.
+const url = new URL(location.href)
+const watch = url.searchParams.get('story') === 'prologue'
+if (watch && url.protocol !== 'file:') {
+  url.searchParams.delete('story')
+  history.replaceState(history.state, '', url)
+}
+if (!game.dead && !game.state.prologueSeen) story.show()
+else if (watch) story.show('prologue', true)
 if (import.meta.env.DEV && location.search.includes('inspect'))
   Object.assign(window, { game, view, hud, panels, input, command, story })
 requested = true
