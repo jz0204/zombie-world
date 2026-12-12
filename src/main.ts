@@ -147,6 +147,10 @@ function events() {
       case 'notice':
         hud.notice(e.text, e.negative, e.icon)
         break
+      case 'consume':
+        view.gesture(e.name, time)
+        audio.play(e.name)
+        break
       case 'sound':
         audio.play(e.name, e.pan)
         break

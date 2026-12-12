@@ -104,6 +104,10 @@ export class Character {
         swing: 0,
         hurt: 0,
         bag: g.bag,
+        light: g.p.light,
+        bleed: g.p.bleed,
+        hp: g.p.hp,
+        energy: g.p.energy,
         time: still ? 0 : this.elapsed,
       })
       const zoom = this.close ? Math.min(w / 1.04, h / 1.25) : Math.min(w / 1.37, h / 2.56)

@@ -7,6 +7,8 @@ import { Geo } from './geometry'
 import { Stage, visibility, eye, elevation, right, sunlight, focus } from './stage'
 import type { Game } from '../game/simulation'
 import { barricade, campModel, propGeometry } from './props'
+import { duration } from './gestures'
+import type { Gesture } from '../game/state'
 import { Collie } from './collie'
 import type { Dog } from '../game/companion'
 import { Weather } from './weather'
@@ -65,6 +67,7 @@ export class View {
   private shadeMat = blobMaterial()
   private blobGeo = new T.PlaneGeometry(1.62, 1.16)
   private survivor: Char
+  private consuming?: { name: Gesture; start: number }
   private keeper?: Char
   private collie?: Collie
   private keeperYaw: number
@@ -127,6 +130,7 @@ export class View {
     return { actor, blob }
   }
   reset() {
+    this.consuming = undefined
     this.size = this.targetSize = 16.9
     this.resize()
   }
@@ -260,6 +264,12 @@ export class View {
         this.additions.delete(id)
       }
   }
+  gesture(name: Gesture, time: number) {
+    this.consuming = { name, start: time }
+  }
+  lampPosition() {
+    return this.survivor.actor.lampPosition()
+  }
   update(game: Game, dt: number, time: number) {
     this.extras(game)
     const frame: Frame = {
@@ -275,6 +285,12 @@ export class View {
           time: time + e.id * 1.7,
           down: e.hp ? 0 : clamp((21 - e.fading) * 2.45),
         })),
+    }
+    if (this.consuming) {
+      const { name, start } = this.consuming
+      const phase = (time - start) / duration[name]
+      if (phase >= 1 || game.dead || game.p.swing) this.consuming = undefined
+      else frame.player.action = { name, phase }
     }
     this.draw(frame, dt)
   }

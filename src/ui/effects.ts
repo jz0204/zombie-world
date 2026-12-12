@@ -1,4 +1,6 @@
 import { clamp, offset, Random, TAU, type Point } from '../game/math'
+import { blockers, litDistance } from '../render/light'
+import { VIEW_ANGLE } from '../game/world'
 import { hasLamp, illuminated } from '../game/keeper'
 import { infectedTypes } from '../game/state'
 import type { Game } from '../game/simulation'
@@ -94,6 +96,52 @@ export class Effects {
     c.fillRect(-r, -r, 2 * r, 2 * r)
     c.restore()
   }
+  private torch(scale: number) {
+    const { view, shade, game: g } = this,
+      p = g.p
+    const mount = view.lampPosition()!
+    const objects = blockers(g.world, p, g.doors)
+    const x = mount.x - p.x,
+      z = mount.z - p.z,
+      reach = Math.max(0.001, Math.hypot(x, z))
+    const free = litDistance(p, x / reach, z / reach, reach + 0.035, objects)
+    const held = clamp((free - 0.035) / reach)
+    const at = { x: p.x + x * held, z: p.z + z * held }
+    const origin = view.screen(at, mount.y)
+    const far = 11.8,
+      n = 22
+    const edge = []
+    for (let j = -n; j <= n; j++) {
+      const angle = p.yaw + (j * 0.435) / n
+      const dx = Math.sin(angle),
+        dz = Math.cos(angle)
+      const length = litDistance(at, dx, dz, far, objects)
+      edge.push(
+        view.screen({ x: at.x + dx * length, z: at.z + dz * length }, mount.y * (1 - length / far) + 0.03),
+      )
+    }
+    shade.save()
+    const r = scale * 13.9
+    const cone = shade.createRadialGradient(origin.x, origin.y, scale * 0.32, origin.x, origin.y, r)
+    cone.addColorStop(0, '#fff4d97a')
+    cone.addColorStop(0.48, '#fff1ca47')
+    cone.addColorStop(0.79, '#ffedbe13')
+    cone.addColorStop(1, '#ffebba00')
+    shade.fillStyle = cone
+    for (let k = 0; k <= 12; k += 2) {
+      shade.beginPath()
+      shade.moveTo(origin.x, origin.y)
+      for (let j = k; j < edge.length - k; j++) shade.lineTo(edge[j].x, edge[j].y)
+      shade.closePath()
+      shade.fill()
+    }
+    shade.restore()
+    const front = clamp(Math.cos(p.yaw - VIEW_ANGLE) * 1.4 + 0.1)
+    if (front > 0) {
+      this.glow(origin.x, origin.y, scale * 0.812, '255,210,99', 0.41 * front)
+      this.glow(origin.x, origin.y, scale * 0.208, '255,254,208', front)
+    }
+  }
   draw(dt: number) {
     const g = this.game,
       c = this.c,
@@ -124,27 +172,7 @@ export class Effects {
         c.fillStyle = 'rgba(52,74,124,' + darkness * 0.147 + ')'
         c.fillRect(0, 0, w, h)
       }
-      if (p.light) {
-        const a = view.screen(offset(p, p.yaw, 7), 0.77)
-        const dir = Math.atan2(a.y - screen.y + scale, a.x - screen.x),
-          r = scale * 12.3
-        shade.save()
-        shade.translate(screen.x, screen.y - scale)
-        const beam = shade.createRadialGradient(0, 0, scale, 0, 0, r)
-        beam.addColorStop(0, '#fff4d97c')
-        beam.addColorStop(0.54, '#fff4d045')
-        beam.addColorStop(1, '#fffbeb00')
-        shade.fillStyle = beam
-        for (let k = 0; k < 7; k++) {
-          const angle = 0.39 - 0.038 * k
-          shade.beginPath()
-          shade.moveTo(0, 0)
-          shade.arc(0, 0, r, dir - angle, dir + angle)
-          shade.fill()
-        }
-        shade.restore()
-        this.glow(a.x, a.y, r * 0.363, '255,224,161', 0.097)
-      }
+      if (p.light && !g.dead) this.torch(scale)
       if (night > 0) {
         for (const l of g.world.features.nearby(p, 23)) {
           if (l.type !== 'lamp' || (l.id > 50 && l.id % 4 === 0)) continue

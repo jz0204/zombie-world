@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { type Activity, animateHand, handheld } from './gestures'
 import { Geo, type V } from './geometry'
 import { KEEPER, keeperHead, keeperTorso } from './keeper'
 import { faceModel } from './faces'
@@ -18,6 +19,11 @@ export type Pose = {
   down: number
   crouch?: boolean
   armed?: boolean
+  energy?: number
+  hp?: number
+  bleed?: number
+  light?: boolean
+  action?: Activity
   running?: boolean
   chase?: number
   jacket?: number
@@ -80,7 +86,11 @@ export class Actor {
   private forearms: T.Mesh[] = []
   private calves: T.Mesh[] = []
   private feet: T.Mesh[] = []
-  private gear?: { tool: T.Mesh; pack: T.Mesh; radio: T.Mesh; rod: T.Mesh }
+  private gear?: { tool: T.Mesh; pack: T.Mesh; radio: T.Mesh; rod: T.Mesh; prop: T.Mesh; lamp: T.Mesh }
+  private tired = 0
+  private strain = 0
+  private breathing = 0
+  private source = new T.Vector3()
   private mat = new T.MeshLambertMaterial({ vertexColors: true })
   private run = 0
   private crouch = 0
@@ -124,10 +134,15 @@ export class Actor {
         tool: join(this.forearms[0], rig.gear.tool, 0, -0.372, 0.017),
         pack: join(this.body, rig.gear.pack, 0, 0, 0),
         rod: join(this.body, rig.gear.rod, 0, 0, 0),
+        lamp: join(this.body, handheld('lamp'), -0.173, 0.513, 0.347),
+        prop: join(this.body, handheld('drink'), 0, 0, 0),
         radio: join(this.body, rig.gear.radio, 0, 0, 0),
       }
       this.gear.tool.scale.setScalar(0.87)
     }
+  }
+  lampPosition() {
+    return this.gear?.lamp.getWorldPosition(this.source)
   }
   dispose() {
     this.mat.dispose()
@@ -159,17 +174,24 @@ export class Actor {
     this.run += (Number(!!p.running) - this.run) * delta
     this.crouch += (Number(!!p.crouch) - this.crouch) * delta
     this.aggression += (Number(!!p.chase) - this.aggression) * delta
+    const winded = this.gear ? clamp(1 - (p.energy ?? 100) / 34) : 0
+    const sore = this.gear ? Math.max(p.bleed ? 1 : 0, clamp(1 - (p.hp ?? 100) / 58)) : 0
+    this.strain += (sore - this.strain) * delta * 0.86
+    this.tired += (winded - this.tired) * delta
+    if (this.last !== undefined) this.breathing += Math.max(0, p.time - this.last) * this.tired * 2.87
     this.last = p.time
     const crouch = this.crouch,
       run = this.run,
       walk = p.walk * (1 - p.down)
     const wave = Math.sin(p.stride) * walk,
       gait = Math.cos(p.stride) * walk * this.direction
-    const breath = Math.sin(p.time * (hero ? 2.35 : 2.95))
+    const fatigue = this.tired * (1 - crouch * 0.65) * (1 - walk * 0.61)
+    const breath = Math.sin(p.time * (hero ? 2.35 : 2.95) + this.breathing)
+    const ache = this.strain * (1 - p.down) * (1 - clamp(p.swing * 8))
     const hit = Math.sin(Math.PI * p.swing)
     const sway = hero ? 0 : lurch[id] + 0.049 * Math.sin(p.time * 1.7)
     const lean = hero
-      ? 0.076 + crouch * 0.482 + walk * 0.065 + run * 0.165
+      ? 0.076 + crouch * 0.482 + walk * 0.065 + run * 0.165 + fatigue * 0.241 + ache * 0.128
       : hunch[id] + breath * 0.043 + walk * 0.078
     const feet = [-1, 1].map((side) => footstep(p.stride, walk, run, crouch, !hero, side, this.direction))
     const bob = (0.029 + 0.049 * run) * Math.sin(p.stride * 2 - 1.43) * walk
@@ -178,7 +200,8 @@ export class Actor {
         0.277 * crouch +
         (hero ? 0.034 * (1 - walk) * (1 - crouch) : -0.047 - 0.043 * wave) +
         bob +
-        0.005 * breath,
+        (0.005 + 0.013 * fatigue) * breath -
+        fatigue * 0.053,
       hipLimit(feet[0]),
       hipLimit(feet[1]),
     )
@@ -188,13 +211,13 @@ export class Actor {
     this.hips.rotation.y = this.turn - 0.04 * wave
     body.position.set(0.024 * wave, height, -0.03 * crouch - 0.024 * run)
     body.rotation.set(
-      lean + 0.18 * hit - 0.16 * p.hurt + breath * 0.013,
+      lean + 0.18 * hit - 0.16 * p.hurt + breath * (0.013 + 0.035 * fatigue),
       gait * 0.133 + this.turn * 0.26 + (hero ? 0.62 : 0) * hit,
-      sway - 0.037 * wave,
+      sway - 0.037 * wave + ache * 0.116,
       'YXZ',
     )
     head.rotation.set(
-      -lean * 0.76 + 0.018 + 0.034 * breath - 0.041 * run,
+      -lean * 0.76 + 0.018 + 0.034 * breath - 0.041 * run + fatigue * 0.15,
       -body.rotation.y * 0.73 + 0.044 * Math.sin(p.time * 1.49),
       hero ? 0 : sway * 0.83,
     )
@@ -238,6 +261,11 @@ export class Actor {
       }
     }
     if (this.gear) {
+      const { prop, lamp } = this.gear
+      lamp.visible = !!p.light && !p.down
+      lamp.rotation.set(0.09 - lean, -0.032, 0)
+      const activity = p.down || p.swing ? undefined : p.action
+      animateHand(this.arms[1], this.forearms[1], head, prop, activity, ache)
       this.gear.pack.visible = !!p.bag?.pack
       this.gear.rod.visible = !!p.bag?.rod
       this.gear.radio.visible = !!p.bag?.radio

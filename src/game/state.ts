@@ -39,7 +39,9 @@ export type Enemy = Pawn &
   }
 export type Controls = { x: number; z: number; sprint: boolean; swing: boolean; aim?: number; auto: boolean }
 export const idle: Controls = { x: 0, z: 0, sprint: false, swing: false, auto: false }
+export type Gesture = 'drink' | 'eat' | 'bandage'
 export type Event =
+  | { type: 'consume'; name: Gesture }
   | { type: 'notice'; text: string; negative?: boolean; icon?: number }
   | { type: 'sound'; name: Sound; pan?: number }
   | { type: 'damage'; value: number; point: Point; hero: boolean }

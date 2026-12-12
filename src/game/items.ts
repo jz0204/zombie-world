@@ -3,7 +3,12 @@ export const items = {
   bandage: { icon: 2, name: '绷带', weight: 0.1, desc: '止血，恢复 28 点生命。' },
   water: { icon: 3, name: '饮用水', weight: 0.5, desc: '恢复 45 点水分。在水井旁可以补充。' },
   can: { icon: 4, name: '食物罐头', weight: 0.4, desc: '恢复 40 点饱食度与 5 点生命。' },
-  light: { icon: 5, name: '手电筒', weight: 0.3, desc: '开关手电筒，照亮前路。灯光也会引起感染者的注意。' },
+  light: {
+    icon: 5,
+    name: '手电筒',
+    weight: 0.3,
+    desc: '开关肩带上的手电筒。墙面和车辆会挡住光束，灯光会引起感染者的注意。',
+  },
   wood: { icon: 6, name: '木材', weight: 0.5, desc: '可从木料堆获得。用于搭建营火。' },
   cloth: { icon: 7, name: '碎布', weight: 0.1, desc: '用来制作绷带、生火或扩充背包。' },
   metal: { icon: 8, name: '零件', weight: 0.25, desc: '废车里常有零件，用于维护装备或扩充背包。' },

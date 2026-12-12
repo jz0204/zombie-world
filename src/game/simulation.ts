@@ -229,7 +229,7 @@ export class Game {
         )
         change(this.bag, 'water', amount)
         this.p.water = 100
-        this.sound('drink')
+        this.events.push({ type: 'consume', name: 'drink' })
         this.note('补足水分' + (amount ? '  ·  饮用水 +' + amount : ''), false, 3)
         this.save()
         break
@@ -399,7 +399,7 @@ export class Game {
         p.hp += bonus
         p.bleed = 0
         this.note('生命 +' + Math.ceil(bonus), false, items[id].icon)
-        this.sound('bandage')
+        this.events.push({ type: 'consume', name: 'bandage' })
         break
       }
       case 'roast':
@@ -421,7 +421,7 @@ export class Game {
         p.water = Math.min(100, p.water + meal.water)
         p.hp = Math.min(100, p.hp + meal.hp)
         outdoors.fedUntil = Math.max(outdoors.fedUntil, until)
-        this.sound('eat')
+        this.events.push({ type: 'consume', name: 'eat' })
         this.note(items[id].name + '  ·  饱腹至 ' + clockText(outdoors.fedUntil), false, items[id].icon)
         break
       }
@@ -433,7 +433,7 @@ export class Game {
         this.note('饱食度 +' + Math.ceil(Math.min(100 - p.food, 40)), false, 4)
         p.food = Math.min(100, p.food + 40)
         p.hp = Math.min(100, p.hp + 5)
-        this.sound('eat')
+        this.events.push({ type: 'consume', name: 'eat' })
         break
       case 'water':
         if (p.water >= 99) {
@@ -442,7 +442,7 @@ export class Game {
         }
         this.note('水分 +' + Math.ceil(Math.min(100 - p.water, 45)), false, 3)
         p.water = Math.min(100, p.water + 45)
-        this.sound('drink')
+        this.events.push({ type: 'consume', name: 'drink' })
         break
       case 'fire': {
         const pos = [0, 1, -1, 2, -2, Math.PI]
