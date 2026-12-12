@@ -1,6 +1,6 @@
 # 余烬 · 松溪镇
 
-**[在线游玩](https://zombie-world-beta.vercel.app/)** · [在线观看预告片](https://zombie-world-beta.vercel.app/trailer.mp4) · [下载预告片](https://zombie-world-beta.vercel.app/api/trailer/download) · [直接观看序章](https://zombie-world-beta.vercel.app/?story=prologue) · [单文件离线版](https://zombie-world-beta.vercel.app/Pinefall.html)
+**[在线游玩](https://jz0204.github.io/zombie-world/)** · [Vercel 备用入口](https://zombie-world-beta.vercel.app/) · [在线观看预告片](https://zombie-world-beta.vercel.app/trailer.mp4) · [下载预告片](https://zombie-world-beta.vercel.app/api/trailer/download) · [直接观看序章](https://zombie-world-beta.vercel.app/?story=prologue) · [单文件离线版](https://zombie-world-beta.vercel.app/Pinefall.html)
 
 一款中文单人 3D 俯视角末世生存游戏。在海岸、湖畔、林场和镇中心之间自由探索。你可以找一处住宅加固入口，也可以带着物资去北岭广播站，试着联系其他幸存者。
 
