@@ -322,3 +322,57 @@ export function roadside(bench: boolean, ridge: boolean) {
   }
   return g
 }
+
+// A folded patrol coat, with the same teal cloth, piping and reflective
+// stripes as the wearable version. Both actors hold this single mesh.
+export function foldedCoat() {
+  const g = new Form()
+  const teal = 0x187571
+  g.block(0, 0, 0, 0.535, 0.171, 0.341, teal, 0.21)
+  g.block(0, -0.067, 0.002, 0.523, 0.077, 0.338, 0x135654, 0.22)
+  g.block(0, 0.079, 0, 0.514, 0.077, 0.344, 0x228582, 0.27)
+  for (const s of [-1, 1]) {
+    g.at(s * 0.124, 0.129, 0.008, 0.82 * s, () => {
+      g.block(0, 0, 0, 0.169, 0.089, 0.367, teal, 0.32)
+      g.block(0, 0.009, -0.093, 0.172, 0.091, 0.064, 0xe7c884, 0.26)
+      g.block(0, 0.011, -0.089, 0.173, 0.094, 0.023, 0xfff6d6, 0.27)
+    })
+    g.box(s * 0.26, 0, 0, 0.022, 0.135, 0.123, 0xc6994e)
+    g.box(s * 0.263, 0, 0, 0.022, 0.139, 0.046, 0xf4edd0)
+    g.tube([-0.17, -0.015, 0.171 * s], [0.17, -0.015, 0.171 * s], 0.006, 0.006, 0x14373b)
+    g.tube([-0.097, 0.16, 0.083 * s], [0.097, 0.16, 0.083 * s], 0.017, 0.018, 0x14373b)
+  }
+  return g
+}
+
+// Both halves hinge about the fold at y = 0. Handwriting faces the reader.
+// The seal on the outside repeats the short, short, long family knock.
+export function foldedNote(cover: boolean) {
+  const g = new Form()
+  const ink = 0x473e38
+  const rng = new Random(842)
+  g.box(0, -0.102, 0, 0.336, 0.204, 0.005, cover ? 0xf0cd88 : 0xffedb7)
+  if (cover) {
+    for (const side of [-1, 1])
+      g.beam([0.167 * side, -0.004, 0.004], [0, -0.113, 0.004], 0.0027, 0.004, 0xba8e4a)
+    g.box(0, -0.01, 0.004, 0.336, 0.002, 0.003, 0xbe8945)
+    const strip = (x: number, width: number) => g.box(x, -0.113, 0.005, width, 0.024, 0.004, 0xbc3924)
+    strip(-0.079, 0.032)
+    strip(-0.024, 0.032)
+    strip(0.066, 0.089)
+  }
+  for (let r = 0; r < 4; r++) {
+    let x = -0.138
+    const y = -0.049 - 0.031 * r
+    for (let k = 0; k < 8; k++) {
+      const w = rng.range(0.01, 0.031)
+      const end = x + w
+      if (end > 0.134) break
+      const slope = rng.range(-0.006, 0.006)
+      g.beam([x, y, -0.004], [end, y + slope, -0.004], 0.004, 0.003, ink)
+      if (!cover) g.beam([x, y, 0.004], [end, y + slope, 0.004], 0.004, 0.003, ink)
+      x = end + rng.range(0.006, 0.017)
+    }
+  }
+  return g
+}

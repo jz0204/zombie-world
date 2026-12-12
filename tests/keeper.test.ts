@@ -5,6 +5,7 @@ import { World, type Site } from '../src/game/world'
 import { Game } from '../src/game/simulation'
 import { decodeRun } from '../src/game/save'
 import { distance } from '../src/game/math'
+import { unlocked } from '../src/game/story'
 import { initialKeeper } from '../src/game/keeper'
 import { lakeJacket } from '../src/game/appearance'
 import { KEEPER } from '../src/render/keeper'
@@ -110,12 +111,19 @@ test('Only distinct lake lamps count, progress resumes in either order, the rewa
   assert.equal(g.lakeTask.target.id, keeper.id)
   assert(!g.collectJacket())
   approach(g, keeper)
+  assert(!unlocked(g.state).includes('lantern'))
   assert(g.collectJacket())
   const xp = g.state.training.xp
   assert(!g.collectJacket())
   assert.equal(g.state.training.xp, xp)
+  assert.deepEqual(
+    g.events.filter((e) => e.type === 'scene'),
+    [{ type: 'scene', chapter: 'lantern' }],
+  )
   g.setJacket(lakeJacket)
   g = resume(g)
+  assert(unlocked(g.state).includes('lantern'))
+  assert(!g.events.some((e) => e.type === 'scene'))
   assert.equal(g.p.jacket, lakeJacket)
   g.restart()
   assert.equal(g.p.jacket, 0)

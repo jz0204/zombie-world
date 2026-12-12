@@ -285,6 +285,19 @@ export const english: Readonly<Record<string, string>> = {
     'Near the end of the passenger list I spotted two dots and a dash.',
   '“随船照护，小满。” 我用手指把她的名字描了一遍。':
     '“Medic on board, Xiaoman.” I traced her name with my finger.',
+  '明镜湖　·　归航': 'Mirror Lake · Homeward',
+  '林岚把外套递给我。“穿上，湖面上风大。”': 'Lin Lan hands me the coat. “Put it on. Wind’s picking up.”',
+  '一声船笛。她笑了。“瞧，又有一条船认得路了。”':
+    'A horn sounds. She grins. “Another boat found its way home.”',
+  '空投补给　·　第一封信': 'Airdrop · The first letter',
+  '箱底压着一封信。封口贴了两小截胶带，一长截。':
+    'A letter at the bottom of the crate. Two short strips of tape, one long.',
+  '“哥，你敲第三下的时候，整个值班室的人都听见我喊了。”':
+    '“When you knocked that third time, the whole watch room heard me yell.”',
+  '“不许用钥匙。等我回来，再给你开一次门。”':
+    '“No keys. When I get back, let me open the door for you one more time.”',
+  '“哥，那天我也摔了门。等我回来，一起修门轴吧。”':
+    '“I slammed it too. Let’s fix that hinge together when I get back.”',
   '街心长椅　·　麦穗': 'Park bench · Barley',
   '它吃完也没走，只拿鼻尖顶了顶我的手。': 'When he’d finished eating, he nudged my hand with his nose.',
   '“行。咱俩一起回家。”': '“All right. Let’s go home together.”',

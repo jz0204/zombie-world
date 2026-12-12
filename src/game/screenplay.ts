@@ -1,6 +1,7 @@
 import type { Chapter, Reply } from './story'
 
-export type SetName = 'arrival' | 'receiver' | 'garage' | 'clinic' | 'barley' | 'signal' | 'ridge'
+export type SetName =
+  'arrival' | 'receiver' | 'garage' | 'clinic' | 'barley' | 'signal' | 'ridge' | 'lantern' | 'letter'
 export type Shot = SetName | 'valley' | 'radio' | 'home' | 'market' | 'key' | 'reply'
 export type Scene = {
   image: Shot
@@ -87,6 +88,27 @@ export const chapters = {
       beat: 3.57,
     },
   ],
+  lantern: [
+    {
+      image: 'lantern',
+      place: '明镜湖　·　归航',
+      lines: ['林岚把外套递给我。“穿上，湖面上风大。”', '一声船笛。她笑了。“瞧，又有一条船认得路了。”'],
+      seconds: 9.3,
+      beat: 4.44,
+    },
+  ],
+  letter: [
+    {
+      image: 'letter',
+      place: '空投补给　·　第一封信',
+      lines: [
+        '箱底压着一封信。封口贴了两小截胶带，一长截。',
+        '“哥，你敲第三下的时候，整个值班室的人都听见我喊了。”',
+      ],
+      seconds: 8.8,
+      beat: 3.62,
+    },
+  ],
   signal: [
     {
       image: 'signal',
@@ -129,6 +151,10 @@ export const replyChoices: Record<Reply, string> = {
 export function dialogue(scene: Scene, reply?: Reply): Scene['lines'] {
   if (scene.image === 'ridge' && reply === 'sorry')
     return ['“小满，那天是我不对。我一直想跟你说，对不起。”', '“哥，我听见了。下次别摔门，门轴都松了。”']
+  if (scene.image === 'letter') {
+    if (reply === 'door') return [scene.lines[0], '“不许用钥匙。等我回来，再给你开一次门。”']
+    if (reply === 'sorry') return [scene.lines[0], '“哥，那天我也摔了门。等我回来，一起修门轴吧。”']
+  }
   return scene.lines
 }
 
@@ -140,6 +166,8 @@ export function isSet(image: Shot): image is SetName {
     image === 'garage' ||
     image === 'clinic' ||
     image === 'signal' ||
-    image === 'barley'
+    image === 'barley' ||
+    image === 'lantern' ||
+    image === 'letter'
   )
 }

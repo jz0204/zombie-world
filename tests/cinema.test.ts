@@ -85,6 +85,49 @@ test('A reply personalizes the first envelope only. Old or unknown choices safel
   assert.equal(decodeRun(JSON.stringify({ ...data, won: false, reply: 'sorry' }), world)!.reply, undefined)
 })
 
+test('Only looting the first actual envelope starts the coda and its replay follows the saved reply', () => {
+  const g = new Game(world)
+  g.state.won = true
+  const [first, second] = [1003, 1010].map((n) => ({
+    ...g.site('intro')!,
+    id: 'supply' + n,
+    stock: { can: 1, water: 1 },
+  }))
+  g.state.extra.push(first, second)
+  g.take(second)
+  g.take(first, 'wood')
+  assert(!unlocked(g.state).includes('letter'))
+  g.take(first, 'water')
+  assert(unlocked(g.state).includes('letter'))
+  g.take(first, 'can')
+  assert.deepEqual(
+    g.events.filter((e) => e.type === 'scene'),
+    [{ type: 'scene', chapter: 'letter' }],
+  )
+  const script = new Set()
+  for (const reply of ['door', 'sorry', undefined] as const) {
+    const restored = decodeRun(JSON.stringify({ ...g.state, reply }), world)!
+    assert(unlocked(restored).includes('letter'))
+    script.add(dialogue(chapters.letter[0], restored.reply)[1])
+    assert(!new Game(world, restored).events.some((e) => e.type === 'scene'))
+  }
+  assert.equal(script.size, 3)
+})
+test('The coat is held through the exchange and the letter opens and folds back on its hinge', () => {
+  const folded = blocking('letter', 1)
+  const read = blocking('letter', 4.72)
+  assert.equal(read.hinge! < -3, true)
+  assert.equal(folded.hinge, blocking('letter', 8.4).hinge)
+  for (let i = 0; i <= 93; i++) {
+    const { motion, keeper, prop } = blocking('lantern', i / 10)
+    assert(keeper && prop)
+    assert(Math.max(keeper.left!.weight!, motion.left!.weight!) > 0.94)
+    for (const arm of ['left', 'right'] as const) {
+      assert(keeper[arm]!.at.every(Number.isFinite))
+      assert(motion[arm]!.at.every(Number.isFinite))
+    }
+  }
+})
 test('All story beats, including alternate responses, have English copy and reading time', () => {
   for (const choice of Object.values(replyChoices)) assert(english[choice], choice)
   for (const scene of Object.values(chapters).flat()) {
@@ -113,7 +156,7 @@ test('The rear knee can settle without stretching either bone or sliding through
     }
 })
 
-test('Seven acted scenes have finite, reproducible poses and keep their hero props in frame', () => {
+test('All acted scenes have finite, reproducible poses and keep their hero props in frame', () => {
   const actor = new Actor(rigFor(-1, 2), true)
   let count = 0
   for (const { image, seconds } of Object.values(chapters).flat()) {
@@ -144,7 +187,7 @@ test('Seven acted scenes have finite, reproducible poses and keep their hero pro
     }
     assert.deepEqual(blocking(image, 4), blocking(image, 4))
   }
-  assert.equal(count, 7)
+  assert.equal(count, 9)
   actor.dispose()
 })
 

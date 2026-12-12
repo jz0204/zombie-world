@@ -4,13 +4,20 @@
   "buildCommand": "npm test && npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/api/trailer/download", "destination": "/trailer.mp4" }
+    { "source": "/api/trailer/download", "destination": "/trailer.mp4" },
+    { "source": "/api/trailer/story/download", "destination": "/story.mp4" }
   ],
   "headers": [
     {
       "source": "/api/trailer/download",
       "headers": [
         { "key": "Content-Disposition", "value": "attachment; filename=\"Pinefall-Survival.mp4\"" }
+      ]
+    },
+    {
+      "source": "/api/trailer/story/download",
+      "headers": [
+        { "key": "Content-Disposition", "value": "attachment; filename=\"Pinefall-Story.mp4\"" }
       ]
     },
     {

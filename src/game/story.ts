@@ -30,7 +30,7 @@ export const clues = [
 export type Reply = 'door' | 'sorry'
 export const isReply = (value: unknown): value is Reply => value === 'door' || value === 'sorry'
 export const clueFilms = { radio: 'receiver', battery: 'garage', fuse: 'clinic' } as const
-export type Interlude = (typeof clueFilms)[keyof typeof clueFilms] | 'signal' | 'barley'
+export type Interlude = (typeof clueFilms)[keyof typeof clueFilms] | 'signal' | 'barley' | 'lantern' | 'letter'
 export type Chapter = 'prologue' | Interlude | 'ending'
 
 // Derive the archive directly from durable achievements. This also gives
@@ -39,8 +39,10 @@ export function unlocked(run: Run): Chapter[] {
   const films: Chapter[] = ['prologue']
   for (const { item } of foundClues(run.player.bag)) films.push(clueFilms[item])
   if (run.dog.mode !== 'stray') films.push('barley')
+  if (run.keeper.returned) films.push('lantern')
   if (run.active || run.won) films.push('signal')
   if (run.won) films.push('ending')
+  if (deliveries(run)[0]?.collected) films.push('letter')
   return films
 }
 

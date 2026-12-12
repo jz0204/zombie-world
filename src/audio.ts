@@ -188,6 +188,22 @@ export class AudioEngine {
       staticBurst(4.67, 0.16)
       sound(3940, 1730, 2.2, 0.044, 'noise', 4.67, 0.38)
     }
+    if (scene === 'lantern') {
+      rustle(0.89, -0.4)
+      rustle(2.55, 0.161)
+      rustle(3.15, 0.307)
+      // A low horn across the lake, followed by the echo from the bluff.
+      for (const delay of [0, 0.434]) {
+        const gain = delay ? 0.286 : 1
+        sound(156.43, 154.02, 1.479, 0.116 * gain, 'sine', 4.239 + delay, -0.42)
+        sound(233.43, 231.58, 1.123, 0.071 * gain, 'triangle', 4.289 + delay, -0.34)
+      }
+    }
+    if (scene === 'letter') {
+      for (const at of [0.414, 1.186, 2.514, 2.873, 3.437, 5.861, 6.452]) rustle(at, -0.044)
+      for (const [j, hz] of [659.26, 659.26, 493.88].entries())
+        note(hz, 6.821 + [0, 0.292, 0.709][j], j === 2 ? 1.127 : 0.269, 0.038, 0.12)
+    }
     if (scene === 'barley') {
       for (let i = 0; i < 3; i++) rustle(2.86 + i * 0.42, -0.19)
       sound(590, 850, 0.24, 0.045, 'sine', 1.52, -0.2)
@@ -217,6 +233,8 @@ export class AudioEngine {
       receiver: [73.42, 196, 220, 164.8, 146.83],
       garage: [87.31, 174.61, 220, 349.23, 293.66],
       clinic: [65.4, 155.56, 233.08, 261.63, 196],
+      letter: [98, 246.94, 293.66, 392, 329.63],
+      lantern: [87.31, 196, 220, 293.66, 261.63],
       barley: [110, 164.81, 246.94, 329.63, 392],
       signal: [65.41, 98, 123.47, 174.61, 164.81],
       ridge: [98, 196, 246.94, 329.63, 293.66],

@@ -268,7 +268,7 @@ export class StoryPlayer {
     this.elapsed = 0
     this.step = index
     const { image, place } = this.scene
-    const lines = dialogue(this.scene, this.answer)
+    const lines = dialogue(this.scene, image === 'letter' ? this.run().reply : this.answer)
     this.reducedFrame = this.reduced.matches && !this.automatic
     this.screen.classList.toggle('decision', image === 'reply')
     this.screen.classList.toggle('acted', isSet(image))

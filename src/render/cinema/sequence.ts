@@ -2,17 +2,31 @@ import * as T from 'three'
 import type { SetName } from '../../game/screenplay'
 import type { Bag } from '../../game/items'
 import { Actor, rigFor } from '../actor'
+import { KEEPER } from '../keeper'
 import { Collie } from '../collie'
 import { layer, Raster } from '../raster'
 import { ease, mix } from '../motion'
+import { returningBoat } from './scenery'
 import { blocking, type Lens } from './blocking'
-import { consoleDesk, counter, crate, documentProp, houseKey, roadside, walkie } from './props'
+import {
+  foldedCoat,
+  foldedNote,
+  consoleDesk,
+  counter,
+  crate,
+  documentProp,
+  houseKey,
+  roadside,
+  walkie,
+} from './props'
 import type { Geo } from '../geometry'
 
 export type Cast = { jacket: number; bag: Bag; dog: boolean; lamps: number }
 // A narrow screen needs room for both subjects. Keep the dog, the radio
 // meter and the reader's hand in frame instead of cropping a wide shot.
 const mobile: Record<SetName, [number, number]> = {
+  lantern: [0.841, 2.336],
+  letter: [0.685, 1.455],
   arrival: [0.572, 1.177],
   receiver: [0.687, 1.639],
   garage: [0.691, 1.769],
@@ -58,6 +72,7 @@ export function projection(lens: Lens, w: number, h: number, name: SetName) {
 export class Sequence {
   private actor: Actor
   private dog?: Collie
+  private keeper?: Actor
   private stage = new T.Group()
   private lens = new Raster()
   private material = new T.MeshLambertMaterial({ vertexColors: true })
@@ -83,6 +98,21 @@ export class Sequence {
       return mesh
     }
     switch (name) {
+      case 'lantern':
+        this.scenery = add(roadside(false, true))
+        this.keeper = new Actor(rigFor(KEEPER), true)
+        this.stage.add(this.keeper.root)
+        this.item = add(foldedCoat())
+        break
+      case 'letter':
+        this.scenery = add(crate(false))
+        this.item = add(foldedNote(false))
+        this.lid = add(foldedNote(true))
+        this.item.add(this.lid)
+        this.lid.position.z = 0.009
+        this.lid.castShadow = false
+        this.item.castShadow = false
+        break
       case 'garage':
       case 'clinic':
         this.scenery = add(counter(name === 'clinic'))
@@ -119,6 +149,7 @@ export class Sequence {
       walk = 0,
       travel = 0,
       motion,
+      keeper,
       prop,
       hinge = 0,
       light = 0,
@@ -137,6 +168,20 @@ export class Sequence {
       motion,
       bag: name === 'arrival' ? {} : { ...cast.bag, radio: name === 'receiver' ? 0 : cast.bag.radio },
     })
+    if (this.keeper && keeper) {
+      this.keeper.pose({
+        x: 0,
+        z: 1.52,
+        yaw: Math.PI,
+        time: t + 0.434,
+        walk: 0,
+        stride: 0,
+        hurt: 0,
+        down: 0,
+        swing: 0,
+        motion: keeper,
+      })
+    }
     this.stage.rotation.y = -lens.yaw
     this.scenery.position.z = -travel
     if (this.lid) this.lid.rotation.x = hinge
@@ -191,14 +236,17 @@ export class Sequence {
     }
     shade(0, 0, 0.71)
     if (this.dog) shade(this.dog.root.position.x, this.dog.root.position.z, 0.917)
-    if (name === 'receiver') shade(0, 0.86, 1.14)
+    if (this.keeper) shade(0, 1.52, 0.723)
+    if (name === 'receiver' || name === 'letter') shade(0, 0.86, 1.14)
     if (name === 'barley') shade(-0.71, 1, 1.926)
+    if (name === 'lantern') returningBoat(ctx, w, h, t)
     ctx.restore()
     return { project, light }
   }
   dispose() {
     this.actor.dispose()
     this.dog?.dispose()
+    this.keeper?.dispose()
     this.material.dispose()
     for (const mesh of this.built) mesh.geometry.dispose()
   }

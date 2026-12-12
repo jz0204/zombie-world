@@ -1,8 +1,13 @@
 # 余烬 · 松溪镇
 
-**[在线游玩](https://jz0204.github.io/zombie-world/)** · [Vercel 备用入口](https://zombie-world-beta.vercel.app/) · [在线观看预告片](https://zombie-world-beta.vercel.app/trailer.mp4) · [下载预告片](https://zombie-world-beta.vercel.app/api/trailer/download) · [直接观看序章](https://zombie-world-beta.vercel.app/?story=prologue) · [单文件离线版](https://zombie-world-beta.vercel.app/Pinefall.html)
+**[在线游玩](https://zombie-world-beta.vercel.app/)** · [直接观看序章](https://zombie-world-beta.vercel.app/?story=prologue) · [GitHub Pages 备用入口](https://jz0204.github.io/zombie-world/) · [单文件离线版](https://zombie-world-beta.vercel.app/Pinefall.html)
 
 一款支持中英文的单人 3D 俯视角末世生存游戏。在海岸、湖畔、林场和镇中心之间自由探索。你可以找一处住宅加固入口，也可以带着物资去北岭广播站，试着联系其他幸存者。
+
+| 视频 | 在线播放 | 下载 MP4 |
+| --- | --- | --- |
+| 剧情短片《两短一长》 · 约 58 秒 · 中英字幕 | [观看](https://zombie-world-beta.vercel.app/story.mp4) | [下载剧情短片](https://zombie-world-beta.vercel.app/api/trailer/story/download) |
+| 生存玩法预告片 · 约 35 秒 | [观看](https://zombie-world-beta.vercel.app/trailer.mp4) | [下载玩法预告片](https://zombie-world-beta.vercel.app/api/trailer/download) |
 
 ## Language / 语言
 
@@ -12,7 +17,7 @@ Select **English** on the title screen or press **Esc** and choose **English** i
 
 Press **V** to preview 18 character animations, rotate the model and inspect your gear. Previewing an action does not use supplies or pass game time.
 
-Press **J** to replay unlocked scenes under **Memories**. **P** pauses a timed scene and **Esc** skips it. The world stops during the film. Your first playthrough’s reply changes the first letter. Replays let you try both replies without changing your save.
+Press **J** to replay unlocked scenes under **Memories**. **P** pauses a timed scene and **Esc** skips it. The world stops during the film. Your first playthrough’s reply changes the first letter. Replays let you try both replies without changing your save. Collect the coat from Lin Lan to see **Homeward**. Take supplies from the first airdrop to see **The first letter**.
 
 在标题画面右上角或暂停菜单中选择 **English**，选择 **中文** 即可切回。语言偏好单独保存在当前浏览器，切换时保留生存进度。离线版也内置两种语言。
 
@@ -43,7 +48,7 @@ Press **J** to replay unlocked scenes under **Memories**. **P** pauses a timed s
 
 ## 麦穗，长椅旁的牧羊犬
 
-开局按 **G**，或在 **J** 日志里点「长椅旁的牧羊犬」，即可标记便利店斜对面的水井和长椅。走近后按 **E**，送出一份罐头或炭烤鳟鱼，麦穗就会随行。结伴是可选的，首次结伴获得 8 点经验。之后打开同伴面板，点击麦穗的头像可以摸摸它。
+开局按 **G**，或在 **J** 日志里点「长椅旁的牧羊犬」，即可标记便利店斜对面的水井和长椅。走近后按 **E**，送出一份罐头或炭烤鳟鱼，麦穗就会随行。结伴是可选的，首次结伴获得 8 点经验。之后在麦穗身边打开同伴面板，点击它的头像就能摸摸它。
 
 - **带路**　按 **G** 或点击右上角的爪印，在麦穗身旁 4 米内选择食物和水、医疗用品或制作材料。它会找一处还有目标物品、可以走到的容器。跟着绿色爪印前进，打开容器后拿走带爪印的物品。背包满了可以清理出空间再来。
 - **默契**　每次成功寻物，麦穗会回到你身边。最初可以嗅探 24 米，每次成功增加 8 米，最多 48 米。嗅探不会消耗物品，也不会改变手动设置的蓝色路标。
@@ -82,13 +87,13 @@ Press **J** to replay unlocked scenes under **Memories**. **P** pauses a timed s
 
 - **送一份热饭**　交给林岚任意一份熟食，获得 12 点经验并开启物资交换。每天每种物资可换一次。1 条鲜鳟鱼换 2 个零件，2 份野菜换 3 份碎布，1 份炭烤鳟鱼换 1 个急救包。
 - **点亮引路灯**　到明镜湖任意两座不同的栈桥按 **E**，选择「点亮引路灯」。每盏灯提供 6 点经验。已经钓过鱼也能点灯。地图会记录每盏灯的状态，松湾海岸的钓台不计在内。
-- **回到小屋**　再次找林岚，收下巡湖外套和 16 点经验。按 **V** 可换装。之后仍能回来交易，也可以把第三盏灯点亮。
+- **回到小屋**　再次找林岚，收下巡湖外套和 16 点经验。在《归航》中，和林岚一起望向湖上的船灯。按 **V** 可换装。之后仍能回来交易，也可以把第三盏灯点亮。
 
 ## 故事与线索
 
 - **序章《两短一长》**　松溪镇失联一个月后，一段熟悉的信号带你回到便利店。已有存档可以从上面的序章链接进入，播放结束后仍在原来的位置。
 - **沿途线索**　搜寻便利店、汽修厂和西区诊所的任务箱，拿取对应物品会把便笺收入生存日志。可以自由决定搜寻顺序。旧存档根据已有物品补齐线索。
-- **沿途回忆**　第一次拿到对讲机、蓄电池、保险丝，和麦穗结伴，以及启动广播时，都会播放短片。镜头里的外套和随身物品来自本局装备。按 **J** 在「沿途回忆」里单独重看，旧档会依据进度自动解锁。播放期间生存时间和守塔倒计时都暂停。单独拿走线索时，播完仍可继续搜箱。
+- **沿途回忆**　第一次拿到对讲机、蓄电池、保险丝，和麦穗结伴，收下林岚的巡湖外套，启动广播和拿取第一箱空投物资时，都会播放短片。镜头里的外套和随身物品来自本局装备。按 **J** 在「沿途回忆」里单独重看，旧档会依据进度自动解锁。播放期间生存时间和守塔倒计时都暂停。单独拿走线索时，播完仍可继续搜箱。
 - **终章《回音》**　坚守北岭广播站 60 秒后自动存档。用 **1** 发短音、**2** 发长音，或点击画面上的按键。可以反复尝试，也可以直接跳过。收到回应后，选择 **等你开门** 或 **说声对不起**，小满的回答和第一封来信会随之改变。跳过选择时保留原来的信。通关后可在生存日志重温终章，试另一句对白不会改写已经存下的选择。
 - **随箱来信**　继续生存时，前六个空投箱各有一封信。拿取箱里的任一物品即可收藏，按 **J** 或点击左上角的目标，在“小满的来信”中按编号翻阅。
 

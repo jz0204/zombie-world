@@ -14,6 +14,7 @@ type Item = { at: V; rotation: V; visible?: boolean }
 export type Take = {
   lens: Lens
   motion: Motion
+  keeper?: Motion
   prop?: Item
   hinge?: number
   light?: number
@@ -192,6 +193,113 @@ export function blocking(name: SetName, t: number, companion = false): Take {
               },
         },
         prop: { at, rotation: [tilt, 0.034 - 0.093 * paper, -0.06 + 0.042 * breath * paper] },
+      }
+    }
+    case 'lantern': {
+      const offer = easeAt(0.54, 2.07)
+      const accept = easeAt(2.55, 3.91)
+      const hear = easeAt(4.4, 5.46)
+      const turn = easeAt(4.62, 6.05)
+      const pause = hold(1.02, 1.91, 2.98, 4.18)
+      const point = hold(5, 5.89, 7.66, 8.73)
+      const lookDown = hold(0.721, 1.536, 3.65, 4.52)
+      const at: V = [
+        0.023 - 0.105 * accept,
+        1.38 + 0.126 * offer - 0.16 * accept + 0.013 * breath,
+        1.015 - 0.246 * offer - 0.33 * accept,
+      ]
+      // The keeper faces the player. Convert the two grips to her own
+      // mirrored, smaller rig so there is one continuous pass of the coat.
+      const fingers = (side: number): V => [
+        (side * 0.209 - at[0]) / 0.89,
+        (at[1] - 0.04) / 0.962,
+        (1.52 - at[2] - 0.093) / 0.943,
+      ]
+      const open = easeAt(2.35, 3.29)
+      const reach = easeAt(1.11, 2.15)
+      return {
+        lens: {
+          x: 0.812 + 0.04 * offer - 0.102 * turn,
+          height: 1.581 - 0.103 * turn,
+          field: 1.821 - 0.152 * offer + 0.644 * turn,
+          yaw: 2.094 - 0.652 * easeAt(0, 5.45) - 0.198 * turn,
+          tilt: 0.175 - 0.067 * turn,
+        },
+        motion: {
+          bend: 0.191 * pause,
+          twist: -0.348 * turn,
+          look: -0.79 * hear,
+          tilt: 0.069 * lookDown,
+          gaze: -0.97 * easeAt(4.268, 4.628),
+          pitch: 0.264 * lookDown - 0.171 * hear + 0.158 * hold(3.313, 3.566, 3.627, 4.07),
+          left: { at: plus(at, 0.207, -0.038, -0.117), weight: reach },
+          right: { at: plus(at, -0.209, -0.046, -0.118), weight: reach },
+        },
+        keeper: {
+          twist: 0.219 * turn,
+          look: 0.637 * hear,
+          bend: 0.146 * pause,
+          tilt: -0.074 + 0.211 * hear,
+          pitch: 0.147 * pause - 0.086 - 0.087 * hear,
+          blink: hold(3.96, 4.076, 4.259, 4.47),
+          left: { at: fingers(1), weight: 1 - open },
+          right: {
+            at: blend(fingers(-1), [0.16, 1.896 + 0.066 * wave(t, 2), 0.84], open),
+            weight: 1 - open + point,
+          },
+          speak:
+            talking(t) *
+            (hold(0.77, 0.94, 1.547, 1.673) +
+              hold(1.716, 1.843, 2.945, 3.117) +
+              hold(5.317, 5.51, 5.873, 6.01) +
+              hold(6.046, 6.279, 7.855, 8.23)),
+        },
+        prop: {
+          at,
+          rotation: [0.04 * breath - 0.158 * offer + 0.136 * accept, -0.165 * accept, 0.037 * breath],
+        },
+      }
+    }
+    case 'letter': {
+      const lift = easeAt(0.573, 1.98)
+      const unfold = easeAt(2.42, 3.55)
+      const close = easeAt(5.74, 6.45)
+      const hug = easeAt(6.31, 7.52)
+      const grasp = easeAt(0.11, 0.75)
+      const touch = hold(2.09, 2.528, 3.57, 4.061)
+      const sit = 1 - easeAt(0.293, 1.81)
+      const at = blend(
+        blend([0.119, 0.614, 0.821], [0.065, 1.249 + 0.012 * breath, 0.597], lift),
+        [-0.045, 1.212, 0.356],
+        hug,
+      )
+      const angle = (unfold - close) * 3.077
+      const tilt = 1.31 - lift * 0.957 - 0.428 * hug
+      const tip = plus(at, -0.112, -0.144 * Math.cos(tilt - angle), -0.144 * Math.sin(tilt - angle))
+      return {
+        lens: {
+          x: 0.731,
+          height: 1.037 + 0.177 * lift + 0.107 * hug,
+          field: 1.697 - 0.581 * easeAt(0.41, 2.47) + 0.364 * easeAt(4.38, 8.27),
+          yaw: 1.257 - 0.72 * easeAt(0, 2.89) + 0.436 * easeAt(3.75, 7.63),
+          tilt: 0.361 - 0.241 * lift,
+        },
+        motion: {
+          kneel: 1,
+          bend: 0.463 * sit + 0.053 * hug,
+          pitch: 0.252 - 0.268 * easeAt(7.09, 8.31),
+          blink: hold(6.69, 7.158, 7.708, 8.33),
+          tilt: 0.122 * hug,
+          look: 0.094 - 0.318 * hug,
+          gaze: 0.57 * Math.sin(5.16 * t) * hold(3.47, 3.71, 5.36, 5.95),
+          left: { at: plus(at, 0.139 - 0.104 * hug, -0.076, 0.043 * hug), weight: grasp },
+          right: {
+            at: blend(plus(at, -0.135, -0.089, 0.008), tip, touch),
+            weight: easeAt(1.47, 2.531) * (1 - easeAt(5.987, 7.374)),
+          },
+        },
+        prop: { at, rotation: [tilt, -0.184 + 0.153 * hug, -0.069 + 0.036 * breath] },
+        hinge: -angle,
       }
     }
     case 'barley': {

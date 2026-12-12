@@ -42,7 +42,7 @@ function landscape(c: Paint, w: number, scene: SetName, lamps: number) {
     c.fillStyle = grad
     c.fillRect(0, y, w, height)
   }
-  const sky = scene === 'ridge',
+  const sky = scene === 'ridge' || scene === 'lantern',
     blue = scene === 'clinic',
     dark = scene === 'signal'
   const cool = blue || dark
@@ -129,7 +129,7 @@ function landscape(c: Paint, w: number, scene: SetName, lamps: number) {
         shine ? '#ffe49a9f' : rng.choice(['#f1c08354', '#142b3739', '#bfd8bd25']),
       )
     }
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < (scene === 'lantern' ? 0 : 3); i++) {
       const x = w * (0.206 + 0.124 * i),
         y = range(465, 532)
       poly(
@@ -408,4 +408,59 @@ export function paintScenery(canvas: HTMLCanvasElement, w: number, h: number, sc
   edge.addColorStop(1, scene === 'clinic' ? '#031917c9' : '#070f13c0')
   c.fillStyle = edge
   c.fillRect(0, 0, w, h)
+}
+
+// Draw the distant launch into the transparent gaps behind the two people.
+// The bow produces the wake, while the lantern and its ripple share a phase.
+export function returningBoat(c: Paint, w: number, h: number, t: number) {
+  const portrait = ease(1.28, 0.615, w / h)
+  const field = h * (1 - portrait * 0.33)
+  const approach = ease(0.27, 8.91, t)
+  const x = w * (0.207 + 0.319 * approach - 0.032 * portrait)
+  const water = field * (0.508 + 0.036 * approach)
+  const y = water + field * 0.0024 * Math.sin(t * 3.29)
+  const size = Math.min(field * 0.0024, w * 0.0018) * (0.61 + 0.39 * approach)
+  c.save()
+  c.translate(x, y)
+  c.scale(size, size)
+  c.rotate(0.025 * Math.sin(t * 2.62))
+  const warm = 1 + 0.142 * Math.cos(t * 2.234)
+  c.fillStyle = '#fffad2'
+  c.fillRect(8, -23, 4.6, 5.3)
+  c.fillStyle = '#ffca64'
+  c.fillRect(6, -12, 6, 5.3)
+  c.fillRect(-3, -12, 6, 5.3)
+  c.fillStyle = '#482919'
+  c.fillRect(-7, -15, 23, 10)
+  c.fillRect(-10, -16, 27, 2)
+  c.fillRect(-12, -13, 3, 10)
+  c.fillRect(9, -24, 2, 15)
+  c.fillStyle = '#193038'
+  c.beginPath()
+  c.moveTo(-25, -9)
+  c.quadraticCurveTo(12, -2, 31, -10)
+  c.lineTo(22, 0)
+  c.lineTo(-18, 0)
+  c.closePath()
+  c.fill()
+  c.fillStyle = '#fff6b277'
+  for (let k = 0; k < 24; k++) {
+    const age = (t * 0.913 + k * 0.147) % 1
+    c.globalAlpha = 0.78 * (1 - age)
+    c.fillRect(22 - age * 99, age * 9 + 2.1 * Math.sin(k + 3.9 * t), 3 + 12 * age, 0.812)
+  }
+  for (let j = 0; j < 24; j++) {
+    c.globalAlpha = (1 - j / 24) * 0.839
+    c.fillStyle = '#ffe47d'
+    c.fillRect(
+      4 + Math.sin(t * 5.25 + j * 2.301) * (1 + j * 0.293),
+      j * 1.27,
+      5 + 3.564 * Math.sin(j * 4 + t * 3),
+      1.04,
+    )
+  }
+  c.globalAlpha = 1
+  glow(c, 10, -19, 23 * warm, '#ffbb34dd')
+  glow(c, 11, -15, 42 * warm, '#ff98212c')
+  c.restore()
 }

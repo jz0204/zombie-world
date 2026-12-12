@@ -1,4 +1,4 @@
-import { clueFilms } from './story'
+import { clueFilms, deliveries } from './story'
 import { angleDelta, angleTo, clamp, distance, dist2, offset, Random, TAU, type Point } from './math'
 import { canDrop, change, contents, count, items, kg, recipes, type Item } from './items'
 import {
@@ -305,6 +305,10 @@ export class Game {
     if (picked.length) {
       this.note(picked.join('　'), false, icon)
       if (!this.state.stocks[s.id]) {
+        if (s.id.startsWith('supply') && deliveries(this.state)[0]?.site === s.id) {
+          discovery = true
+          this.events.push({ type: 'scene', chapter: 'letter' })
+        }
         this.state.looted++
         if (this.world.sites.get(s.id)?.kind === 'loot') xp += xpAwards.search
       }
@@ -603,6 +607,7 @@ export class Game {
     const k = this.state.keeper
     if (!this.withKeeper || k.returned || k.lit.length < lampsNeeded) return false
     k.returned = true
+    this.events.push({ type: 'scene', chapter: 'lantern' })
     this.lakeProgress('湖畔留灯完成，收到了林岚的巡湖外套', 16)
     this.note('解锁巡湖青外套  ·  在人物页换装')
     return true
