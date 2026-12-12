@@ -1,5 +1,8 @@
 import { canDrop, contents, count, items, recipes, type Item } from '../game/items'
 import { dogCard, dogPanel, dogPortrait } from './companion'
+import { isChore } from '../game/camp'
+import { farmList, paintFarm } from './camp'
+import { distance } from '../game/math'
 import { isScent } from '../game/companion'
 import { isTrade } from '../game/keeper'
 import { keeperPanel, paintKeeper, lakeEntry } from './keeper'
@@ -69,6 +72,7 @@ export class Panels {
   site?: Site
   private character = new Character()
   private fishing = new Fishing()
+  private building = false
   private selected: Item = 'axe'
   private recipe: Item = 'fire'
   private overlay: HTMLElement
@@ -85,6 +89,7 @@ export class Panels {
     if (page === 'help' || page === 'restart') this.previous = this.page
     if (this.page !== page) $('#notices').replaceChildren()
     if (page === 'fish') this.fishing.reset()
+    if (page === 'sleep') this.building = site?.kind === 'camp' && distance(site, this.g.p) > site.radius
     this.page = page
     if (site) this.site = site
     this.render()
@@ -260,7 +265,7 @@ export class Panels {
         })
         .join(
           '',
-        )}</div><div class="line journal-links">${action('prologue', '重温序章', 'film')}${state.won ? action('ending', '重温终章', 'film') : ''}${action('map', '查看地图', 'map', 'primary')}</div>${fieldGuide(this.g)}${mailbox}</section>
+        )}</div><div class="line journal-links">${action('prologue', '重温序章', 'film')}${state.won ? action('ending', '重温终章', 'film') : ''}${action('map', '查看地图', 'map', 'primary')}</div>${fieldGuide(this.g)}${farmList(this.g)}${mailbox}</section>
       <aside>
       ${dogCard(this.g)}${lakeEntry(this.g)}<h3>沿途线索<small>${found.length} / ${clues.length}</small></h3>
       <div class="archive">${cards}</div>
@@ -324,7 +329,7 @@ export class Panels {
       case 'fish':
         return this.fishing.html(g, this.site!)
       case 'sleep':
-        if (this.site?.kind === 'camp') return kitchen(g, this.site)
+        if (this.site?.kind === 'camp') return kitchen(g, this.site, this.building)
         return `${header('moon', '休息 8 小时')}<p>在${this.site!.label}旁休息可以恢复 46 点生命和全部体力，将消耗 18 点饱食度和 23 点水分。</p>${g.restError ? '<p class="lack">' + g.restError + '</p>' : ''}<div class="line">${action('close', '返回')}${g.restError ? '' : action('rest', '开始休息', 'moon', 'primary')}</div>`
       case 'radio': {
         const can = g.bag.radio && g.bag.fuse && g.bag.battery && !g.state.won && !g.state.active
@@ -360,6 +365,7 @@ export class Panels {
     this.overlay.hidden = false
     this.overlay.innerHTML = `<div class="panel ${nav ? 'wide' : ''} panel-${page}" role="dialog" aria-modal="true">${top}${page !== 'dead' ? close : ''}<div class="panel-body">${this.content(page)}</div></div>`
     if (scroll) this.overlay.querySelector('.panel')!.scrollTop = scroll
+    if (page === 'sleep' && this.building && this.site) paintFarm(this.overlay, this.g, this.site)
     if (page === 'dog') dogPortrait(this.overlay.querySelector('canvas')!)
     if (page === 'keeper') paintKeeper(this.overlay.querySelector('canvas')!)
     if (page === 'character') this.character.attach(this.g, this.overlay)
@@ -423,6 +429,26 @@ export class Panels {
       case 'reel':
         if (this.page === 'fish' && this.site) this.fishing.input(g, this.site)
         break
+      case 'camp-tab':
+        if (this.page === 'sleep' && this.site?.kind === 'camp') {
+          this.building = value === 'build'
+          this.overlay.querySelector('.panel')!.scrollTop = 0
+        }
+        break
+      case 'tend':
+        if (this.page === 'sleep' && this.building && this.site && value && isChore(value))
+          g.tend(this.site, value)
+        break
+      case 'mark-home': {
+        const home = g.camps.find((c) => c.id === value)
+        if (home) {
+          g.state.mark = { x: home.x, z: home.z }
+          g.save()
+          g.note('已标记营地 · 跟随蓝色路标')
+          this.hide()
+        }
+        break
+      }
       case 'cook':
         if (this.page === 'sleep' && this.site && isDish(arg)) g.cook(this.site, arg)
         break

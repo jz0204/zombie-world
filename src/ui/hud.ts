@@ -222,7 +222,7 @@ export class Hud {
         {
           loot: '搜寻',
           bed: '休息 · ',
-          camp: '烹饪或休息 · ',
+          camp: '烹饪、建设或休息 · ',
           fish: '垂钓 · ',
           keeper: '交谈 · ',
           dog: '结伴 · ',

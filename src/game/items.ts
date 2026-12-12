@@ -17,7 +17,7 @@ export const items = {
     icon: 10,
     name: '营火套件',
     weight: 1.2,
-    desc: '在脚边的室外空地搭建永久营地。可以在这里烹饪和休息。',
+    desc: '在室外空地扎营。靠近营火可以烹饪、休息、建集雨桶和菜圃。',
   },
   pack: { icon: 11, name: '旅行背包', weight: 0, desc: '更宽敞的背包，负重上限永久提升至 30 kg。' },
   battery: { icon: 12, name: '蓄电池', weight: 0, desc: '广播站备用电源。任务物品，不占负重。' },

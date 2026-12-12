@@ -7,6 +7,7 @@ import { Geo } from './geometry'
 import { Stage, visibility, eye, elevation, right, sunlight, focus } from './stage'
 import type { Game } from '../game/simulation'
 import { barricade, campModel, propGeometry } from './props'
+import { farmKey, farmModels } from './camp'
 import { duration } from './gestures'
 import type { Gesture } from '../game/state'
 import { Collie } from './collie'
@@ -237,15 +238,25 @@ export class View {
       }
   }
   private extras(game: Game) {
+    const near: Point[] = []
     const ids = new Set<string>()
     for (const obj of [...game.state.extra, ...game.doors]) {
       if (game.empty(obj) || distance(obj, game.p) > 31) continue
-      ids.add(obj.id)
-      if (this.additions.has(obj.id)) continue
+      const farm = obj.kind === 'camp' ? game.state.farms[obj.id] : undefined
+      if (obj.kind === 'camp' && distance(obj, game.p) < 4.25) {
+        near.push(obj)
+        if (farm?.bed) near.push(farm.bed)
+        if (farm?.barrel) near.push(farm.barrel)
+      }
+      const key = obj.id + (farm ? farmKey(farm, game.state.clock) : '')
+      ids.add(key)
+      if (this.additions.has(key)) continue
       const g = new Geo()
       if (obj.kind === 'gate') barricade(g)
-      else if (obj.kind === 'camp') campModel(g)
-      else if (obj.id.startsWith('supply'))
+      else if (obj.kind === 'camp') {
+        campModel(g)
+        if (farm) farmModels(g, obj, farm, game.state.clock)
+      } else if (obj.id.startsWith('supply'))
         propGeometry(g, { ...obj, type: 'crate', id: 0, length: 0, tint: 0, size: 1, yaw: 0 })
       else {
         g.block(0, 0.25, 0, 0.633, 0.395, 0.433, 0x868044, 0.41)
@@ -254,7 +265,7 @@ export class View {
       const m = g.mesh(this.staticMat)
       m.position.set(obj.x, 0.071, obj.z)
       m.userData.dynamic = true
-      this.additions.set(obj.id, m)
+      this.additions.set(key, m)
       this.scene.add(m)
     }
     for (const [id, m] of this.additions)
@@ -263,6 +274,7 @@ export class View {
         m.geometry.dispose()
         this.additions.delete(id)
       }
+    return near
   }
   gesture(name: Gesture, time: number) {
     this.consuming = { name, start: time }
@@ -271,7 +283,7 @@ export class View {
     return this.survivor.actor.lampPosition()
   }
   update(game: Game, dt: number, time: number) {
-    this.extras(game)
+    const camp = this.extras(game)
     const frame: Frame = {
       player: { ...game.p, time, down: game.dead ? 1 : 0 },
       hour: game.hour,
@@ -292,9 +304,9 @@ export class View {
       if (phase >= 1 || game.dead || game.p.swing) this.consuming = undefined
       else frame.player.action = { name, phase }
     }
-    this.draw(frame, dt)
+    this.draw(frame, dt, camp)
   }
-  draw(frame: Frame, dt: number) {
+  draw(frame: Frame, dt: number, camp?: Point[]) {
     const p = frame.player
     if (Math.abs(this.size - this.targetSize) > 0.005) {
       this.size = this.cpu
@@ -304,7 +316,7 @@ export class View {
     }
     this.center = { x: p.x, z: p.z }
     const { x, z } = this.center
-    const cut = visibility(this.world, p)
+    const cut = visibility(this.world, p, camp)
     const reach = Math.hypot(this.camera.right, this.camera.top / this.sy)
     this.stage?.update(p, reach, cut)
     this.weather.update(this.world, p, p.time, reach, !!frame.rain, cut.trees, this.reduced.matches)

@@ -1,4 +1,5 @@
 import './outdoors.css'
+import { campTabs, farmPanel } from './camp'
 import { contents, count, items } from '../game/items'
 import { type Cast, dishes, meals } from '../game/outdoors'
 import { distance } from '../game/math'
@@ -49,15 +50,18 @@ export function fieldGuide(g: Game) {
   const s = g.state.outdoors
   return `<div class="field-guide"><h3>${icon('pin', 17)}野外生存<small>点击标记最近地点</small></h3>
     ${directions(g)}
-    <p>走到栈桥尽头，借用旧渔具垂钓。采集开黄花的野菜，在营火旁烹饪。</p>
+    <p>走到栈桥尽头，借用旧渔具垂钓。采集开黄花的野菜，在营火旁烹饪、建集雨桶和菜圃。</p>
     <small>钓获 ${s.fish} 条${s.longest ? ' · 最长 ' + s.longest + ' cm' : ''}　采集 ${s.greens} 次　烹饪 ${s.cooked} 次</small>
     </div>`
 }
 function benefit(symbol: Icon, n: number) {
   return n ? `<span>${icon(symbol, 14)}+${n}</span>` : ''
 }
-export function kitchen(g: Game, site: Site) {
-  return `<section class="kitchen"><h2>${icon('pot', 24)}营火烹饪</h2>
+export function kitchen(g: Game, site: Site, build: boolean) {
+  return `<section class="kitchen">${campTabs(g, site, build)}${
+    build
+      ? farmPanel(g, site)
+      : `
     <p>熟食可以随身携带。吃饱后，饱食度消耗减半。${g.fedMinutes ? '还剩 ' + g.fedMinutes + ' 分钟。' : ''}</p>
     <div class="dishes">${dishes
       .map((id) => {
@@ -76,7 +80,8 @@ export function kitchen(g: Game, site: Site) {
         ${g.bag[id] ? `<button data-action="taste:${id}" class="action">吃一份 · ${g.bag[id]}</button>` : ''}</div></div>`
       })
       .join('')}</div>
-    <div class="camp-tracks"><small>标记食材</small>${directions(g, ['fish', 'gather', 'well'])}</div>
+    <div class="camp-tracks"><small>标记食材</small>${directions(g, ['fish', 'gather', 'well'])}</div>`
+  }
     <div class="camp-sleep"><span>${icon('moon', 20)}<small>${g.restError || '恢复 46 点生命和全部体力，消耗 18 点饱食度与 23 点水分。'}</small></span>
     <button class="action" data-action="rest" ${g.restError ? 'disabled' : ''}>休息 8 小时</button></div>
   </section>`

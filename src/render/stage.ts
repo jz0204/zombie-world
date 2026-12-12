@@ -14,7 +14,7 @@ export const focus = 0.87
 export const sunlight = new T.Vector3(32, 24, 10)
 
 export type Cut = { rooms: number[]; trees: number[] }
-export function visibility(world: World, p: Point): Cut {
+export function visibility(world: World, p: Point, camp: Point[] = []): Cut {
   const room = world.room(p)
   const rooms: number[] = [],
     trees: number[] = []
@@ -24,9 +24,6 @@ export function visibility(world: World, p: Point): Cut {
   }
   for (const o of world.features.nearby(p, 16)) {
     if (o.type !== 'tree' && o.type !== 'pine' && o.type !== 'tower') continue
-    const dx = o.x - p.x,
-      dz = o.z - p.z,
-      depth = dx * eye.x + dz * eye.z
     const rad = (o.type === 'tree' ? 3.18 : o.type === 'pine' ? 1.84 : 1.56) * o.size
     const h = (o.type === 'tower' ? 12 : 6.9) * o.size
     // While inside, clear branches projected over the room as well as over the player.
@@ -35,13 +32,17 @@ export function visibility(world: World, p: Point): Cut {
       room &&
       Math.abs(o.x - eye.x * rise - room.x) <= room.w * 0.5 + rad &&
       Math.abs(o.z - eye.z * rise - room.z) <= room.d * 0.5 + rad
-    if (
-      coversRoom ||
-      (depth >= -Math.max(1.2, rad * 0.76) &&
+    const covers = (pt: Point) => {
+      const dx = o.x - pt.x,
+        dz = o.z - pt.z
+      const depth = dx * eye.x + dz * eye.z
+      return (
+        depth >= -Math.max(1.2, rad * 0.76) &&
         depth <= h + 2 &&
-        Math.abs(dx * right.x + dz * right.z) <= rad + 0.68)
-    )
-      trees.push(o.id)
+        Math.abs(dx * right.x + dz * right.z) <= rad + 0.68
+      )
+    }
+    if (coversRoom || covers(p) || camp.some(covers)) trees.push(o.id)
   }
   return { rooms, trees }
 }

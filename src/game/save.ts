@@ -1,3 +1,4 @@
+import { validFarms } from './camp'
 import { initialOutdoors, validOutdoors } from './outdoors'
 import { legacyTraining, validTraining } from './skills'
 import { canWear } from './appearance'
@@ -73,6 +74,8 @@ export function decodeRun(raw: string, world: World): Run | undefined {
     }
     if (s.outdoors === undefined) s.outdoors = initialOutdoors()
     if (!validOutdoors(s.outdoors, world)) return
+    if (s.farms === undefined) s.farms = {}
+    if (!validFarms(s.farms, s.extra, s.clock)) return
     if (s.keeper === undefined) s.keeper = initialKeeper()
     if (!validKeeper(s.keeper, world)) return
     if (s.dog === undefined) s.dog = initialDog(world)

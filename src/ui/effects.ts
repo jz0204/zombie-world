@@ -142,6 +142,61 @@ export class Effects {
       this.glow(origin.x, origin.y, scale * 0.208, '255,254,208', front)
     }
   }
+  private campfire(a: { x: number; y: number }, scale: number) {
+    const c = this.c,
+      still = this.reduced.matches,
+      t = still ? 0 : this.time
+    const wind = 0.106 * Math.sin(t * 2.73) + 0.044 * Math.cos(t * 5.47)
+    this.glow(a.x, a.y, scale * (2.6 + 0.12 * Math.sin(11 * t)), '249,134,35', 0.31)
+    this.glow(a.x, a.y + 0.29 * scale, scale * 0.96, '255,100,10', 0.54)
+    c.save()
+    c.translate(a.x, a.y)
+    c.scale(scale, scale)
+    if (!still) {
+      for (let j = 0; j < 7; j++) {
+        const k = (t * 0.41 + j / 7) % 1
+        const x = 0.12 * Math.sin(6 * k + j * 4) + 0.34 * k + 0.7 * wind * k
+        const y = -0.56 - k * 1.67,
+          r = 0.16 + k * 0.34
+        const smoke = c.createRadialGradient(x, y, 0, x, y, r)
+        smoke.addColorStop(0, `rgba(236,230,218,${0.15 * (1 - k)})`)
+        smoke.addColorStop(1, '#ccc6ae00')
+        c.fillStyle = smoke
+        c.fillRect(x - r, y - r, 2 * r, 2 * r)
+      }
+    }
+    // Each tongue narrows into a tip, with the curl carried upward by the heat.
+    const warm = c.createLinearGradient(0, 0.47, 0, -0.38)
+    warm.addColorStop(0, '#e83809')
+    warm.addColorStop(0.28, '#ff8420f5')
+    warm.addColorStop(0.62, '#ffab23cf')
+    warm.addColorStop(1, '#ff812200')
+    for (let j = 0; j < 10; j++) {
+      const layer = j < 6 ? 0 : 1
+      const wave = t * (7 + j * 0.42) + j * 4.52
+      const x = (j < 6 ? j - 2.5 : j - 7.5) * 0.144
+      const y = 0.38 + layer * 0.08 + 0.042 * Math.sin(wave)
+      const h = (0.673 + 0.151 * Math.cos(wave) - 0.72 * Math.abs(x)) * (layer ? 0.66 : 1)
+      const tip = x + wind + 0.104 * Math.sin(wave * 0.8)
+      const w = 0.14 + 0.023 * Math.cos(1.23 * wave)
+      c.beginPath()
+      c.moveTo(x - w, y)
+      c.bezierCurveTo(x - w * 1.2, y - 0.38 * h, tip + 0.09, y - 0.57 * h, tip, y - h)
+      c.bezierCurveTo(tip + 0.032, y - 0.74 * h, x + 1.25 * w, y - 0.46 * h, x + w, y)
+      c.quadraticCurveTo(x, y + 0.1, x - w, y)
+      c.fillStyle = layer ? '#ffe559d7' : warm
+      c.fill()
+    }
+    if (!still)
+      for (let j = 0; j < 13; j++) {
+        const k = (t * (0.56 + 0.033 * j) + j * 0.43) % 1
+        const x = 0.3 * Math.cos(7.1 * j) + 0.14 * Math.sin(k * 7 + j) + 0.32 * k + wind * k
+        const y = 0.21 - k * (0.84 + (j % 5) * 0.27)
+        c.fillStyle = `rgba(255,${j % 3 ? 178 : 221},73,${1 - k})`
+        c.fillRect(x, y, 0.021, 0.035 + 0.032 * (1 - k))
+      }
+    c.restore()
+  }
   draw(dt: number) {
     const g = this.game,
       c = this.c,
@@ -269,33 +324,7 @@ export class Effects {
       const a = view.screen(camp, 0.6)
       if (a.x < 0 || a.y < 0 || a.x > w || a.y > h) continue
       if (night) this.pool(a.x, a.y, scale * 6, night)
-      this.glow(a.x, a.y, scale * (3.1 + 0.22 * Math.sin(t * 16)), '250,146,39', 0.47)
-      for (let j = 0; j < 9; j++) {
-        const rise = (t * 0.67 + j * 0.29) % 1
-        c.fillStyle = 'rgba(238,229,196,' + 0.17 * (1 - rise) + ')'
-        c.beginPath()
-        c.arc(
-          a.x + scale * (0.14 * Math.sin(j * 3.71 + rise * 4.1) + rise * 0.3),
-          a.y - scale * (0.47 + rise * 1.26),
-          scale * (0.07 + 0.145 * rise),
-          0,
-          TAU,
-        )
-        c.fill()
-      }
-      for (let j = 0; j < 24; j++) {
-        const k = (t * 1.78 + j * 0.387) % 1
-        c.fillStyle = k > 0.6 ? '#ff8325c8' : j % 2 ? '#ffd748c6' : '#ffef9ed5'
-        c.beginPath()
-        c.arc(
-          a.x + scale * 0.35 * Math.sin(j * 276.34 + t * 5) * (1 - k),
-          a.y - scale * (0.59 * k - 0.41),
-          scale * 0.281 * (1 - k),
-          0,
-          TAU,
-        )
-        c.fill()
-      }
+      this.campfire(a, scale)
     }
     this.supplies()
     if (p.swing > 0.15) {

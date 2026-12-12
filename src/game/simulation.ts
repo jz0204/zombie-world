@@ -15,6 +15,7 @@ import {
   type Enemy,
 } from './state'
 import { collide, dryLand, type World, type Site } from './world'
+import { type Chore, farmBounds, blockedByFarm, plan, raining, structures } from './camp'
 import { Cast, meals, fishRenewal, greensRenewal, type Dish } from './outdoors'
 import { abilities, canTrain, points, rank, xpAwards, type Ability } from './skills'
 import { canWear } from './appearance'
@@ -30,6 +31,7 @@ export class Game {
   events: Event[] = []
   state: Run
   nearby: Enemy[] = []
+  private fixtures: ReturnType<typeof farmBounds>
   private paths = new Map<number, Point[]>()
   private rng: Random
   private fishing?: { site: Site; cast: Cast }
@@ -45,6 +47,7 @@ export class Game {
   ) {
     this.state = save || newRun(world)
     this.state.walls ??= {}
+    this.fixtures = farmBounds(this.state.farms)
     this.rng = new Random(42 + Math.floor(this.state.elapsed))
     this.updateNearby()
   }
@@ -52,6 +55,7 @@ export class Game {
     this.state = newRun(this.world)
     this.events.length = 0
     this.paths.clear()
+    this.fixtures = []
     this.guide.reset()
     this.fishing = undefined
     this.rng = new Random(42)
@@ -75,7 +79,7 @@ export class Game {
     return this.hour >= 19.5 || this.hour < 6
   }
   get rain() {
-    return (this.state.clock + 306) % 456 < 85
+    return raining(this.state.clock)
   }
   get weight() {
     return decimals(kg(this.bag))
@@ -188,7 +192,12 @@ export class Game {
       .filter(
         (s) =>
           !this.empty(s) &&
-          dist2(s, p) <= s.radius * s.radius &&
+          (dist2(s, p) <= s.radius * s.radius ||
+            (s.kind === 'camp' &&
+              structures.some((type) => {
+                const station = this.state.farms[s.id]?.[type]
+                return station && dist2(station, p) < 1.57 ** 2
+              }))) &&
           (!s.room || s.room === room || s.kind === 'gate') &&
           (s.room === room || this.world.pathClear(s, p, 0.04, true)),
       )
@@ -454,7 +463,8 @@ export class Game {
               dryLand(point.x, point.z) &&
               this.world.piers.every((pier) => distance(pier, point) > 1.6) &&
               this.world.pathClear(p, point, 0.56) &&
-              this.camps.every((c) => distance(point, c) > 4),
+              this.camps.every((c) => distance(point, c) > 4) &&
+              this.fixtures.every((o) => distance(o, point) > 1.9),
           )
         if (this.indoors || !pos) {
           this.note('请到室外空旷处搭建营地', true)
@@ -468,7 +478,7 @@ export class Game {
           label: '营火',
           stock: {},
         })
-        this.note('营地建成，靠近营火可以烹饪和休息', false, 10)
+        this.note('营地建成 · 靠近营火可烹饪、建设或休息', false, 10)
         this.sound('good')
         this.log('建立了营地')
         if (this.camps.length === 1) this.gainExperience(xpAwards.camp)
@@ -481,7 +491,9 @@ export class Game {
     this.save()
     return true
   }
-  private dogBlocked = (a: Point, b: Point) => !!this.gateBetween(a, b)
+  private farmBlocked = (a: Point, b: Point) => blockedByFarm(this.fixtures, a, b)
+  private dogBlocked = (a: Point, b: Point) =>
+    !!this.gateBetween(a, b) || blockedByFarm(this.fixtures, a, b, 0.277)
   private moveDog = (dx: number, dz: number) => this.move(this.state.dog, dx, dz, 0.28)
   meetDog(item: 'can' | 'roast') {
     const d = this.state.dog
@@ -678,6 +690,34 @@ export class Game {
     this.save()
     return true
   }
+  private campPlan(site: Site, task: Chore) {
+    if (this.dead || site.kind !== 'camp' || !this.interactables.includes(site)) return { error: '靠近营火' }
+    return plan(this.state, this.world, site, task, this.limit)
+  }
+  workError(site: Site, task: Chore) {
+    return this.campPlan(site, task).error
+  }
+  tend(site: Site, task: Chore) {
+    const work = this.campPlan(site, task)
+    if (!work.commit) {
+      this.note(work.error, true)
+      return false
+    }
+    work.commit()
+    if (task === 'barrel' || task === 'bed') {
+      this.fixtures = farmBounds(this.state.farms)
+      this.paths.clear()
+    }
+    this.state.started = true
+    this.sound(task === 'bottle' || task === 'water' ? 'splash' : task === 'harvest' ? 'loot' : 'craft')
+    this.note(work.notice)
+    if (work.xp) {
+      this.gainExperience(work.xp)
+      this.log(work.notice)
+    }
+    this.save()
+    return true
+  }
   gateError(site: Site) {
     if (site.kind !== 'gate' || distance(this.p, site) > site.radius) return '请靠近入口'
     if (this.state.walls[site.id]) return ''
@@ -719,7 +759,18 @@ export class Game {
     }
   }
   private move(p: Point, x: number, z: number, r = 0.36) {
+    const fromX = p.x,
+      fromZ = p.z
     this.world.move(p, x, z, r)
+    for (const box of this.fixtures) {
+      if (!collide(p, r, box, true)) continue
+      // A fixture near a shore or fence must not push a walker off the walkable surface.
+      if (!this.world.free(p, r) || this.fixtures.some((o) => o !== box && collide(p, r, o))) {
+        p.x = fromX
+        p.z = fromZ
+        return
+      }
+    }
     for (const door of this.doors)
       if (Math.abs(door.x - p.x) < 1.65 && Math.abs(door.z - p.z) < 0.7)
         collide(p, r, { ...door, hw: 1.12, hd: 0.158, cos: 1, sin: 0, wall: true }, true)
@@ -986,9 +1037,13 @@ export class Game {
       e.wander = this.rng.range(4, 13)
     }
     e.think = this.rng.range(0.23, 0.45)
-    if (!e.chase || world.pathClear(e, e.target, 0.345)) this.paths.delete(e.id)
+    if (!e.chase || (world.pathClear(e, e.target, 0.345) && !this.farmBlocked(e, e.target)))
+      this.paths.delete(e.id)
     else if (!this.paths.get(e.id)?.length || this.rng.chance(0.28))
-      this.paths.set(e.id, route(world, e, e.target))
+      this.paths.set(
+        e.id,
+        route(world, e, e.target, this.fixtures.length ? { blocked: this.farmBlocked } : undefined),
+      )
   }
   private enemy(e: Enemy, dt: number) {
     const { p } = this,

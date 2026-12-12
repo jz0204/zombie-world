@@ -3,7 +3,7 @@ import { distance, type Point } from './math'
 
 type Cell = Point & { cost: number; estimate: number; parent?: Cell }
 type Guide = {
-  arrived: (p: Point) => boolean
+  arrived?: (p: Point) => boolean
   blocked: (a: Point, b: Point) => boolean
 }
 // The ordinary chase only needs a short path. A dog can lead to a point
@@ -14,7 +14,7 @@ export function route(world: World, from: Point, to: Point, guide?: Guide): Poin
   const best = new Map<number, number>()
   let nearest: Cell = first,
     remaining = first.estimate
-  const budget = guide ? 1850 : 320
+  const budget = guide?.arrived ? 1850 : 320
   for (let k = 0; k < budget && open.length; k++) {
     let i = 0
     for (let j = 1; j < open.length; j++) if (open[j].estimate < open[i].estimate) i = j
@@ -26,7 +26,7 @@ export function route(world: World, from: Point, to: Point, guide?: Guide): Poin
       remaining = dist
       nearest = c
     }
-    if (guide ? guide.arrived(c) : dist < 0.75) {
+    if (guide?.arrived ? guide.arrived(c) : dist < 0.75) {
       nearest = c
       break
     }

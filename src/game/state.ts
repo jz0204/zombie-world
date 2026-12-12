@@ -1,3 +1,4 @@
+import type { Farms } from './camp'
 import { initialDog, type Dog } from './companion'
 import { initialKeeper, type KeeperState } from './keeper'
 import { initialOutdoors, type Outdoors } from './outdoors'
@@ -79,6 +80,7 @@ export type Run = {
   player: Player
   training: Training
   outdoors: Outdoors
+  farms: Farms
   keeper: KeeperState
   dog: Dog
   enemies: Enemy[]
@@ -155,6 +157,7 @@ export function newRun(world: World): Run {
     history: [],
     training: initialTraining(),
     outdoors: initialOutdoors(),
+    farms: {},
     keeper: initialKeeper(),
     dog: initialDog(world),
     player: {

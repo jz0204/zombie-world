@@ -1,0 +1,215 @@
+.fire-tabs,
+.fire-tabs button,
+.camp-weather,
+.fixture h3,
+.fixture-bottom,
+.camp-cost,
+.barrel-level,
+.camp-record,
+.camp-record > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fire-tabs {
+  margin: -8px 25px 14px 0;
+  border-bottom: 1px solid #a69a7440;
+  gap: 15px;
+}
+.fire-tabs button {
+  height: 43px;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 0 5px;
+  color: #c6bfad;
+  border-bottom: 2px solid transparent;
+}
+.fire-tabs button[aria-pressed='true'] {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.fire-tabs button:hover {
+  color: #ffe7b0;
+}
+.fire-tabs button i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #a4d773;
+  box-shadow: 0 0 8px #a8d97593;
+}
+.camp-weather {
+  color: #bfddce;
+  font-size: 13px;
+  margin: 17px 0;
+}
+.camp-weather small {
+  margin-left: auto;
+}
+.farm > .fixture {
+  display: grid;
+  grid-template-columns: min(24%, 108px) 1fr;
+  align-items: center;
+  gap: 14px;
+  margin: 11px 0;
+  padding: 13px 16px 13px 10px;
+  background: linear-gradient(116deg, #3b4136ab, #242a23);
+  border: 1px solid #a0a47b33;
+  border-radius: 5px;
+}
+.fixture canvas {
+  width: 100%;
+  filter: drop-shadow(0 6px 4px #090d0baa);
+}
+.fixture h3 {
+  color: #f6e9c9;
+  justify-content: space-between;
+}
+.fixture h3 small {
+  color: #c2d9b4;
+  letter-spacing: 0;
+}
+.fixture p {
+  font-size: 13px;
+  margin: 5px 0 10px;
+  line-height: 1.55;
+}
+.fixture-bottom {
+  justify-content: space-between;
+  min-height: 36px;
+}
+.fixture-bottom .action {
+  height: 36px;
+  padding: 4px 15px;
+  font-size: 13px;
+  max-width: 100%;
+  white-space: normal;
+}
+.camp-cost {
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+.barrel-level,
+.crop-level {
+  flex: 1;
+  gap: 3px;
+}
+.barrel-level i,
+.crop-level i {
+  display: block;
+  flex: 1;
+  height: 8px;
+  background: #151915;
+  border: 1px solid #121612;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.barrel-level em,
+.crop-level em {
+  display: block;
+  height: 100%;
+  background: linear-gradient(#7dd3e7, #3997bf);
+}
+.crop-level em {
+  background: linear-gradient(#badf83, #759843);
+}
+.farm > small {
+  display: block;
+  line-height: 1.65;
+  margin: 14px 0 0;
+}
+.camp-record {
+  width: 100%;
+  padding: 11px 10px;
+  margin-top: 8px;
+  text-align: left;
+  gap: 10px;
+  border: 1px solid #80976665;
+  border-radius: 4px;
+  color: #d8e9be;
+  background: #303829;
+}
+.camp-record:hover {
+  border-color: #aec882;
+  background: #3d4933;
+}
+.camp-record b {
+  font-size: 14px;
+}
+.camp-record small {
+  display: block;
+  margin-top: 3px;
+}
+.camp-record > span:last-child {
+  margin-left: auto;
+  color: #a9d5d9;
+  font-size: 13px;
+  gap: 3px;
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .fire-tabs {
+    gap: 12px;
+    margin: 0 30px 4px 0;
+  }
+  .fire-tabs button {
+    font-size: 14px;
+    gap: 5px;
+    padding: 0 1px;
+    height: 37px;
+  }
+  .fire-tabs button svg {
+    width: 17px;
+  }
+  .camp-weather {
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 13px 0;
+  }
+  .camp-weather,
+  .camp-weather small {
+    font-size: 12px;
+  }
+  .farm > .fixture {
+    gap: 5px;
+    padding: 12px 10px 12px 3px;
+    grid-template-columns: 22% 1fr;
+  }
+  .fixture h3 {
+    font-size: 15px;
+    gap: 3px;
+    flex-wrap: wrap;
+  }
+  .fixture p,
+  .fixture small,
+  .farm > small {
+    font-size: 12px;
+  }
+  .fixture-bottom .action {
+    min-height: 37px;
+    height: auto;
+    padding: 4px 10px;
+    min-width: 66px;
+  }
+  .camp-cost {
+    gap: 3px 8px;
+  }
+  .camp-cost small {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 355px) {
+  .fire-tabs button {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .fire-tabs button svg {
+    width: 15px;
+  }
+  .fire-tabs {
+    gap: 8px;
+  }
+  .fixture-bottom:has(.action:disabled) {
+    flex-wrap: wrap;
+  }
+}
