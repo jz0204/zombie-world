@@ -1,3 +1,4 @@
+import { format, tr } from './language'
 import './character.css'
 import { jackets, canWear } from '../game/appearance'
 import type { Game } from '../game/simulation'
@@ -25,21 +26,21 @@ function skills(game: Game) {
       const { name, effect, step, unit } = abilities[id]
       const level = t.levels[id]
       const done = level === MAX_LEVEL
-      const amount = (n: number) => (step > 0 ? '+' : '') + n * step + unit
+      const amount = (n: number) => (step > 0 ? '+' : '') + n * step + (unit === ' 点' ? ' ' + tr('点') : unit)
       const label = level ? amount(level) : amount(1)
-      return `<button class="ability" data-action="train:${id}" ${!points || done ? 'disabled' : ''} aria-label="${done ? '已满级' : '升级'}${name}，当前 ${level} 级">
+      return `<button class="ability" data-action="train:${id}" ${!points || done ? 'disabled' : ''} aria-label="${format(done ? '{0}已满级' : '升级{0}，当前 {1} 级', tr(name), level)}">
       <span class="ability-symbol">${icon(symbols[id], 22)}</span>
-      <span><b>${name}<span class="ticks" data-level="${level}"><i></i><i></i></span></b>
-      <small>${effect} <strong>${label}</strong>${level && !done ? ' → ' + amount(level + 1) : ''}</small></span>
+      <span><b>${tr(name)}<span class="ticks" data-level="${level}"><i></i><i></i></span></b>
+      <small>${tr(effect)} <strong>${label}</strong>${level && !done ? ' → ' + amount(level + 1) : ''}</small></span>
       <span class="upgrade">${done ? icon('check', 18) : '＋'}</span></button>`
     })
     .join('')
   return `<section class="training">
-    <div class="line"><h2>生存专长</h2><span class="points ${points ? 'unspent' : ''}">可用点数 <b>${points}</b></span></div>
-    <div class="line xp"><b>等级 ${number}</b><i><em style="width:${100 * progress}%"></em></i>
-      <span>${next ? `${t.xp} / ${next} XP` : '已满级'}</span></div>
+    <div class="line"><h2>${tr('生存专长')}</h2><span class="points ${points ? 'unspent' : ''}">${tr('可用点数')} <b>${points}</b></span></div>
+    <div class="line xp"><b>${tr('等级')} ${number}</b><i><em style="width:${100 * progress}%"></em></i>
+      <span>${next ? `${t.xp} / ${next} XP` : tr('已满级')}</span></div>
     <div class="abilities">${rows}</div>
-    <small class="training-hint">${points ? '每次升级消耗 1 点，专长在本次生存中一直有效。' : next ? '探索新地点、收集线索和扎营都能获得经验。' : '你已精通全部生存专长。'}</small>
+    <small class="training-hint">${points ? tr('每次升级消耗 1 点，专长在本次生存中一直有效。') : next ? tr('探索新地点、收集线索和扎营都能获得经验。') : tr('你已精通全部生存专长。')}</small>
   </section>`
 }
 
@@ -58,17 +59,17 @@ export class Character {
       .filter((_, id) => canWear(id, g.state.keeper.returned))
       .map(
         ({ name, color }, id) =>
-          `<button data-action="jacket:${id}" style="--dye:#${color.toString(16).padStart(6, '0')}" aria-label="${name}" title="${name}" aria-pressed="${id === g.p.jacket}">
+          `<button data-action="jacket:${id}" style="--dye:#${color.toString(16).padStart(6, '0')}" aria-label="${tr(name)}" title="${tr(name)}" aria-pressed="${id === g.p.jacket}">
         ${id === g.p.jacket ? icon('check', 17) : ''}</button>`,
       )
       .join('')
     return `<div class="character-sheet"><section class="profile">
       <div class="model-studio">
-        <canvas aria-label="幸存者三维模型，左右拖动可旋转"></canvas>
-        <button class="focus-model" aria-pressed="${this.close}">${icon('aim', 15)}<span>${this.close ? '全身' : '近看'}</span></button>
-        <div class="rotate-model"><button aria-label="向左旋转">${icon('arrow', 17)}</button><span>拖动旋转</span><button aria-label="向右旋转">${icon('arrow', 17)}</button></div>
+        <canvas aria-label="${tr('幸存者三维模型，左右拖动可旋转')}"></canvas>
+        <button class="focus-model" aria-pressed="${this.close}">${icon('aim', 15)}<span>${this.close ? tr('全身') : tr('近看')}</span></button>
+        <div class="rotate-model"><button aria-label="${tr('向左旋转')}">${icon('arrow', 17)}</button><span>${tr('拖动旋转')}</span><button aria-label="${tr('向右旋转')}">${icon('arrow', 17)}</button></div>
       </div>
-      <div class="wardrobe"><b>外套 <span>${jackets[g.p.jacket].name}</span></b>${colors}</div>
+      <div class="wardrobe"><b>${tr('外套')} <span>${tr(jackets[g.p.jacket].name)}</span></b>${colors}</div>
     </section>${skills(g)}</div>`
   }
   attach(g: Game, root: HTMLElement) {
@@ -137,7 +138,7 @@ export class Character {
     focus.onclick = () => {
       this.close = !this.close
       focus.setAttribute('aria-pressed', String(this.close))
-      focus.querySelector('span')!.textContent = this.close ? '全身' : '近看'
+      focus.querySelector('span')!.textContent = this.close ? tr('全身') : tr('近看')
       studio.classList.toggle('close-up', this.close)
       dirty = true
       draw()

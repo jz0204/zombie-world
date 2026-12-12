@@ -1,3 +1,4 @@
+import { tr } from './language'
 import { clamp, offset, Random, TAU, type Point } from '../game/math'
 import { blockers, litDistance } from '../render/light'
 import { VIEW_ANGLE } from '../game/world'
@@ -296,7 +297,7 @@ export class Effects {
       c.font = 'bold 12px "Noto Sans CJK SC",sans-serif'
       c.textAlign = 'center'
       c.textBaseline = 'middle'
-      c.fillText('守湖人 · 林岚', 0, -2)
+      c.fillText(tr('守湖人 · 林岚'), 0, -2)
       c.restore()
     }
     for (const pier of g.world.piers) {

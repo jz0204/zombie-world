@@ -1,3 +1,4 @@
+import { language, languageButton, tr } from './language'
 import './story.css'
 import type { AudioEngine } from '../audio'
 import { knock, sendPulse, type Pulse } from '../game/story'
@@ -68,10 +69,11 @@ export class StoryPlayer {
     private audio: AudioEngine,
     private onClose: (chapter: Chapter, replay: boolean) => void,
     private onSound: () => void,
+    private onLanguage: () => void,
   ) {
     const dialog = this.screen
     dialog.id = 'story'
-    dialog.setAttribute('aria-label', '余烬 · 松溪镇序章')
+    dialog.setAttribute('aria-label', tr('余烬 · 松溪镇序章'))
     document.body.append(dialog)
     dialog.addEventListener('cancel', (event) => {
       event.preventDefault()
@@ -82,6 +84,10 @@ export class StoryPlayer {
       if (!button) return
       if (event.detail) this.find('.story-body').focus({ preventScroll: true })
       switch (button.dataset.story) {
+        case 'language':
+          this.onLanguage()
+          this.render()
+          break
         case 'short':
         case 'long':
           this.pulse(button.dataset.story)
@@ -156,10 +162,16 @@ export class StoryPlayer {
     if (this.active) return
     this.replay = replay
     this.chapter = chapter
+    this.automatic = !this.reduced.matches
+    this.render()
+    this.screen.showModal()
+    this.find('.story-body').focus({ preventScroll: true })
+  }
+  private render() {
+    const { chapter, replay } = this
     const finale = chapter === 'ending'
     this.screen.classList.toggle('finale', finale)
-    this.screen.setAttribute('aria-label', finale ? '终章 · 回音' : '序章 · 两短一长')
-    this.automatic = !this.reduced.matches
+    this.screen.setAttribute('aria-label', finale ? tr('终章 · 回音') : tr('序章 · 两短一长'))
     this.screen.innerHTML = `
       <div class="story-stills" aria-hidden="true">${chapters[chapter].map(({ image }) => `<div class="shot-${image}"></div>`).join('')}</div>
       <div class="story-shade"></div>
@@ -169,14 +181,14 @@ export class StoryPlayer {
           `<i style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;animation-delay:-${Math.random() * 15}s;animation-duration:${7 + Math.random() * 8}s"></i>`,
       ).join('')}</div>
       <div class="story-tools">
+        <button data-story="language">${languageButton()}</button>
         <button data-story="auto"></button>
         <button data-story="sound"></button>
-        <button data-story="skip" class="story-exit">${replay ? '返回' : finale ? '跳过终章' : '跳过序章'}${icon('skip', 18)}</button>
+        <button data-story="skip" class="story-exit">${replay ? tr('返回') : finale ? tr('跳过终章') : tr('跳过序章')}${icon('skip', 18)}</button>
       </div>
       <section class="story-body" tabindex="-1" autofocus>
         <div class="story-logo">
-          <h1>余烬<span>松溪镇</span></h1>
-          <div aria-hidden="true">PINEFALL</div>
+          ${language === 'en' ? '<h1>PINEFALL</h1><div>EMBERS</div>' : '<h1>余烬<span>松溪镇</span></h1><div aria-hidden="true">PINEFALL</div>'}
         </div>
         <div class="story-copy" aria-live="polite" aria-atomic="true"></div>
         ${
@@ -187,16 +199,16 @@ export class StoryPlayer {
             <b role="status"></b>
           </div>
           <div class="pulse-controls">
-            <button data-story="short"><kbd>1</kbd>短音</button>
-            <button data-story="long"><kbd>2</kbd>长音</button>
+            <button data-story="short"><kbd>1</kbd>${tr('短音')}</button>
+            <button data-story="long"><kbd>2</kbd>${tr('长音')}</button>
           </div>
         </div>`
             : ''
         }
         <div class="story-controls">
-          <button data-story="back" aria-label="上一幕" title="上一幕">${icon('arrow', 20)}</button>
+          <button data-story="back" aria-label="${tr('上一幕')}" title="${tr('上一幕')}">${icon('arrow', 20)}</button>
           <button data-story="next"></button>
-          <button class="story-skip" data-story="skip">${replay ? '返回' : '跳过序章'}${icon('skip', 20)}</button>
+          <button class="story-skip" data-story="skip">${replay ? tr('返回') : tr('跳过序章')}${icon('skip', 20)}</button>
         </div>
       </section>
       <div class="story-track" aria-hidden="true">${prologue
@@ -205,13 +217,12 @@ export class StoryPlayer {
         .join('')}</div>`
     this.soundButton()
     this.go(0)
-    this.screen.showModal()
-    this.find('.story-body').focus({ preventScroll: true })
+    if (this.active) this.find('.story-body').focus({ preventScroll: true })
   }
   private soundButton() {
     const button = this.find('[data-story="sound"]')
     button.innerHTML = icon(this.audio.muted ? 'mute' : 'sound', 21)
-    button.ariaLabel = button.title = this.audio.muted ? '打开声音' : '关闭声音'
+    button.ariaLabel = button.title = this.audio.muted ? tr('打开声音') : tr('关闭声音')
   }
   private toggleAuto() {
     this.automatic = !this.automatic
@@ -220,7 +231,7 @@ export class StoryPlayer {
   private autoButton() {
     const button = this.find('[data-story="auto"]')
     button.innerHTML = icon(this.automatic ? 'pause' : 'play', 16)
-    button.ariaLabel = button.title = this.automatic ? '暂停自动播放' : '自动播放'
+    button.ariaLabel = button.title = this.automatic ? tr('暂停自动播放') : tr('自动播放')
   }
   private pulse(pulse: Pulse) {
     if (this.scene.image !== 'key' || this.sent === knock.length) return
@@ -236,7 +247,11 @@ export class StoryPlayer {
       .forEach((mark, i) => mark.classList.toggle('lit', i < this.sent))
     const status = this.find('.story-phrase b')
     status.classList.toggle('retry', wrong)
-    status.textContent = wrong ? '再试一次，两短一长' : sent ? '已发出，等待回应…' : '发出暗号　两短一长'
+    status.textContent = wrong
+      ? tr('再试一次，两短一长')
+      : sent
+        ? tr('已发出，等待回应…')
+        : tr('发出暗号　两短一长')
     this.screen
       .querySelectorAll<HTMLButtonElement>('.pulse-controls button')
       .forEach((button) => (button.disabled = sent))
@@ -259,16 +274,16 @@ export class StoryPlayer {
       bar.style.transform = `scaleX(${i < index - 1 ? 1 : 0})`
       if (i === index - 1) this.progress = bar
     })
-    const code = '<span class="story-code" aria-label="两短一长"><i></i><i></i><i></i></span>'
+    const code = `<span class="story-code" aria-label="${tr('两短一长')}"><i></i><i></i><i></i></span>`
     const hasCode = image === 'radio' || image === 'home' || image === 'reply'
     this.find('.story-copy').innerHTML = `<div>
-      ${!isTitle ? `<h2>${icon(image === 'home' ? 'home' : 'tower', 20)}${place}${hasCode ? code : ''}</h2>` : ''}
-      <p>${lines.join('<br>')}</p></div>`
+      ${!isTitle ? `<h2>${icon(image === 'home' ? 'home' : 'tower', 20)}${tr(place)}${hasCode ? code : ''}</h2>` : ''}
+      <p>${lines.map(tr).join(language === 'en' ? ' <br>' : '<br>')}</p></div>`
     const next = this.find('[data-story="next"]')
-    let label = '继续'
-    if (isTitle) label = '开始旅程'
-    if (image === 'market') label = this.replay ? '返回' : '进入松溪镇'
-    if (image === 'reply' && this.replay) label = '返回日志'
+    let label = tr('继续')
+    if (isTitle) label = tr('开始旅程')
+    if (image === 'market') label = this.replay ? tr('返回') : tr('进入松溪镇')
+    if (image === 'reply' && this.replay) label = tr('返回日志')
     next.innerHTML = label + icon('arrow', 22)
     this.autoButton()
     this.audio.cue(image)

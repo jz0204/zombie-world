@@ -2,7 +2,15 @@
 
 **[在线游玩](https://jz0204.github.io/zombie-world/)** · [Vercel 备用入口](https://zombie-world-beta.vercel.app/) · [在线观看预告片](https://zombie-world-beta.vercel.app/trailer.mp4) · [下载预告片](https://zombie-world-beta.vercel.app/api/trailer/download) · [直接观看序章](https://zombie-world-beta.vercel.app/?story=prologue) · [单文件离线版](https://zombie-world-beta.vercel.app/Pinefall.html)
 
-一款中文单人 3D 俯视角末世生存游戏。在海岸、湖畔、林场和镇中心之间自由探索。你可以找一处住宅加固入口，也可以带着物资去北岭广播站，试着联系其他幸存者。
+一款支持中英文的单人 3D 俯视角末世生存游戏。在海岸、湖畔、林场和镇中心之间自由探索。你可以找一处住宅加固入口，也可以带着物资去北岭广播站，试着联系其他幸存者。
+
+## Language / 语言
+
+[Play in English](https://jz0204.github.io/zombie-world/?lang=en) · [用中文游玩](https://jz0204.github.io/zombie-world/?lang=zh)
+
+Select **English** on the title screen or press **Esc** and choose **English** in the pause menu. Your browser remembers the setting. Switching languages keeps your current save.
+
+在标题画面右上角或暂停菜单中选择 **English**，选择 **中文** 即可切回。语言偏好单独保存在当前浏览器，切换时保留生存进度。离线版也内置两种语言。
 
 ## 开始游戏
 

@@ -1067,3 +1067,40 @@ kbd {
 #signal.outside i {
   background: #ed6556;
 }
+
+html:lang(en) {
+  font-family: Arial, system-ui, sans-serif;
+}
+html:lang(en) #loading {
+  letter-spacing: 1px;
+}
+html:lang(en) #loading b {
+  font: 800 clamp(24px, 7vw, 42px) var(--digits);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+html:lang(en) .place,
+html:lang(en) .objective,
+html:lang(en) #interact {
+  letter-spacing: normal;
+}
+html:lang(en) #interact {
+  max-width: 94vw;
+  white-space: normal;
+  width: max-content;
+}
+html:lang(en) .place {
+  font-size: 13px;
+  padding: 0 6px;
+}
+html:lang(en) #conditions {
+  flex-wrap: wrap;
+  max-width: 310px;
+}
+html:lang(en) .keys span:nth-child(2) {
+  margin-right: 25px;
+}
+html:lang(en) #taskDesc {
+  line-height: 1.35;
+  margin-top: 4px;
+}

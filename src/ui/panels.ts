@@ -1,3 +1,4 @@
+import { format, tr, message, languageButton } from './language'
 import { canDrop, contents, count, items, recipes, type Item } from '../game/items'
 import { dogCard, dogPanel, dogPortrait } from './companion'
 import { isChore } from '../game/camp'
@@ -38,7 +39,8 @@ const usable: Item[] = ['axe', 'light', 'water', 'bandage', 'can', 'kit', 'fire'
 const navs: Page[] = ['bag', 'craft', 'journal', 'map', 'character']
 const action = (key: string, name: string, symbol?: Icon, extra = '') =>
   `<button data-action="${key}" class="action ${extra}">${symbol ? icon(symbol, 18) : ''}${name}</button>`
-const close = `<button class="close" data-action="close" aria-label="关闭">${icon('close', 21)}</button>`
+const close = () =>
+  `<button class="close" data-action="close" aria-label="${tr('关闭')}">${icon('close', 21)}</button>`
 const header = (sym: Icon, title: string) => `<h2>${icon(sym, 24)}${title}</h2>`
 const goals = [
   ['radio', '在便利店前的补给箱寻找对讲机'],
@@ -123,19 +125,19 @@ export class Panels {
   private stats() {
     const s = this.g.state
     return `<div class="stats">
-      <span>生存时长<b>${timeText(s.clock - START)}</b></span>
-      <span>击倒感染者<b>${s.kills}</b></span>
-      <span>搜寻地点<b>${s.looted}</b></span>
+      <span>${tr('生存时长')}<b>${message(timeText(s.clock - START))}</b></span>
+      <span>${tr('击倒感染者')}<b>${s.kills}</b></span>
+      <span>${tr('搜寻地点')}<b>${s.looted}</b></span>
     </div>`
   }
   private burden() {
     const g = this.g
-    return `<div class="load"><span>负重 &nbsp; <strong>${g.weight.toFixed(1)}</strong> / ${g.limit} kg</span><i><b style="width:${(100 * g.weight) / g.limit}%"></b></i></div>`
+    return `<div class="load"><span>${tr('负重')} &nbsp; <strong>${g.weight.toFixed(1)}</strong> / ${g.limit} kg</span><i><b style="width:${(100 * g.weight) / g.limit}%"></b></i></div>`
   }
   private itemDesc(id: Item) {
-    if (id === 'bandage') return '止血，恢复 ' + (28 + this.g.bonus('medicine')) + ' 点生命。'
-    if (id === 'pack') return '更宽敞的背包，负重上限永久提升至 ' + (30 + this.g.bonus('packing')) + ' kg。'
-    return items[id].desc
+    if (id === 'bandage') return format('止血，恢复 {0} 点生命。', 28 + this.g.bonus('medicine'))
+    if (id === 'pack') return format('更宽敞的背包，负重上限永久提升至 {0} kg。', 30 + this.g.bonus('packing'))
+    return tr(items[id].desc)
   }
   private bag() {
     const g = this.g
@@ -145,7 +147,7 @@ export class Panels {
     const boxes = contents(g.bag).map((id) => {
       const info = items[id]
       return `<button class="supply ${selected === id ? 'chosen' : ''}" data-action="select:${id}">
-       ${sprite(info.icon)}<small>${info.name}</small>${count(g.bag, id) > 1 ? '<b>×' + count(g.bag, id) + '</b>' : ''}
+       ${sprite(info.icon)}<small>${tr(info.name)}</small>${count(g.bag, id) > 1 ? '<b>×' + count(g.bag, id) + '</b>' : ''}
       </button>`
     })
     while (boxes.length < 12) boxes.push('<div class="supply blank"></div>')
@@ -153,30 +155,30 @@ export class Panels {
     const useName =
       selected === 'axe'
         ? equipped
-          ? '收起'
-          : '装备'
+          ? tr('收起')
+          : tr('装备')
         : selected === 'light'
           ? equipped
-            ? '关闭'
-            : '打开'
+            ? tr('关灯')
+            : tr('开灯')
           : selected === 'fire'
-            ? '搭建营地'
-            : '使用'
+            ? tr('搭建营地')
+            : tr('使用')
     return `<div class="split bagBody">
-      <section><div class="line">${header('bag', '随身物品')}${this.burden()}</div>
+      <section><div class="line">${header('bag', tr('随身物品'))}${this.burden()}</div>
       <div class="supplies">${boxes.join('')}</div></section>
       <aside class="details">${sprite(it.icon)}
-      <h3>${it.name}</h3>
-      <small>${it.weight > 0 ? it.weight + ' kg / 件' : selected === 'pack' ? '已装备' : '任务物品'}${selected === 'axe' ? '　耐久 ' + g.p.durability + ' / ' + MAX_AXE : ''}</small>
+      <h3>${tr(it.name)}</h3>
+      <small>${it.weight > 0 ? it.weight + ` ${tr('kg / 件')}` : selected === 'pack' ? tr('已装备') : tr('任务物品')}${selected === 'axe' ? `　${tr('耐久')} ` + g.p.durability + ' / ' + MAX_AXE : ''}</small>
       <p>${this.itemDesc(selected)}</p>
       <div class="line">${usable.includes(selected) ? action('use:' + selected, useName, 'check', 'primary') : ''}
-        ${canDrop(selected) ? action('drop:' + selected, g.indoors ? '存放' : '丢下') : ''}</div>
+        ${canDrop(selected) ? action('drop:' + selected, g.indoors ? tr('存放') : tr('丢下')) : ''}</div>
       </aside></div>
       <div class="conditionLine">${[
-        ['heart', '生命', g.p.hp],
-        ['energy', '体力', g.p.energy],
-        ['food', '饱食度', g.p.food],
-        ['water', '水分', g.p.water],
+        ['heart', tr('生命'), g.p.hp],
+        ['energy', tr('体力'), g.p.energy],
+        ['food', tr('饱食度'), g.p.food],
+        ['water', tr('水分'), g.p.water],
       ]
         .map(
           ([sym, label, value]) => `<span>${icon(sym as Icon, 17)}${label} <b>${Math.ceil(+value)}</b></span>`,
@@ -189,23 +191,23 @@ export class Panels {
       .map(({ item }) => {
         const it = items[item],
           error = g.craftError(item)
-        return `<button class="row ${this.recipe === item ? 'chosen' : ''}" data-action="recipe:${item}">${sprite(it.icon)}<span>${it.name}</span>
-      <small class="${error ? '' : 'ok'}">${error || '可制作'}</small></button>`
+        return `<button class="row ${this.recipe === item ? 'chosen' : ''}" data-action="recipe:${item}">${sprite(it.icon)}<span>${tr(it.name)}</span>
+      <small class="${error ? '' : 'ok'}">${error ? tr(error) : tr('可制作')}</small></button>`
       })
       .join('')
     const id = this.recipe,
       it = items[id],
       cost = recipes.find((r) => r.item === id)!.cost,
       error = g.craftError(id)
-    return `<div class="split craftBody"><section>${header('craft', '野外制作')}<div class="rows">${list}</div></section>
-      <aside class="details">${sprite(it.icon)}<h3>${it.name}</h3><p>${this.itemDesc(id)}</p>
+    return `<div class="split craftBody"><section>${header('craft', tr('野外制作'))}<div class="rows">${list}</div></section>
+      <aside class="details">${sprite(it.icon)}<h3>${tr(it.name)}</h3><p>${this.itemDesc(id)}</p>
         <div class="cost">${contents(cost)
           .map(
             (k) =>
-              `<span>${sprite(items[k].icon)}${items[k].name} <b class="${count(g.bag, k) >= count(cost, k) ? 'ok' : 'lack'}">${count(g.bag, k)} / ${cost[k]}</b></span>`,
+              `<span>${sprite(items[k].icon)}${tr(items[k].name)} <b class="${count(g.bag, k) >= count(cost, k) ? 'ok' : 'lack'}">${count(g.bag, k)} / ${cost[k]}</b></span>`,
           )
           .join('')}</div>
-        <div class="line">${error ? `<button disabled class="action">${error}</button>` : action('make:' + id, id === 'repair' ? '修理' : '制作', 'craft', 'primary')}</div>
+        <div class="line">${error ? `<button disabled class="action">${tr(error)}</button>` : action('make:' + id, id === 'repair' ? tr('修理') : tr('制作'), 'craft', 'primary')}</div>
       </aside></div>`
   }
   private loot() {
@@ -219,19 +221,19 @@ export class Panels {
     const collected = note && ('item' in note ? this.g.bag[note.item] : note.collected)
     const paper = note
       ? `<div class="field-note">
-      <b>${note.title}</b>
-      <p>${note.text}</p>
-      <small>${icon(collected ? 'check' : 'journal', 14)}${collected ? '已收入生存日志' : 'item' in note ? '拿取' + items[note.item].name + '后收入日志' : '领取物资后收入日志'}</small>
+      <b>${message(note.title)}</b>
+      <p>${tr(note.text)}</p>
+      <small>${icon(collected ? 'check' : 'journal', 14)}${collected ? tr('已收入生存日志') : 'item' in note ? format('拿取{0}后收入日志', tr(items[note.item].name)) : tr('领取物资后收入日志')}</small>
     </div>`
       : ''
-    return `${header('pack', site.label)}${this.burden()}${paper}
+    return `${header('pack', tr(site.label))}${this.burden()}${paper}
       <div class="rows">${contents(stock)
         .map(
           (id) => `
-        <button class="row" data-action="take:${id}">${sprite(items[id].icon)}<span>${items[id].name} × ${stock[id]}</span><small>${id === scent ? `<i class="sniff-item">${icon('paw', 15)}麦穗</i>` : '拿取'}</small>${icon('arrow', 16)}</button>`,
+        <button class="row" data-action="take:${id}">${sprite(items[id].icon)}<span>${tr(items[id].name)} × ${stock[id]}</span><small>${id === scent ? `<i class="sniff-item">${icon('paw', 15)}${tr('麦穗')}</i>` : tr('拿取')}</small>${icon('arrow', 16)}</button>`,
         )
         .join('')}</div>
-      <div class="line">${action('close', '离开')}${action('take', keycap('E') + '全部拿取', undefined, 'primary')}</div>`
+      <div class="line">${action('close', tr('离开'))}${action('take', keycap('E') + tr('全部拿取'), undefined, 'primary')}</div>`
   }
   private journal() {
     const { state, bag } = this.g
@@ -240,62 +242,63 @@ export class Panels {
     const cards = clues
       .map(({ item, place, title, text }) =>
         bag[item]
-          ? `<details name="archive"><summary>${sprite(items[item].icon)}${title}${icon('hide', 16)}</summary><p>${text}</p></details>`
-          : `<div>${icon('pin', 16)}${place} · 待搜寻</div>`,
+          ? `<details name="archive"><summary>${sprite(items[item].icon)}${tr(title)}${icon('hide', 16)}</summary><p>${tr(text)}</p></details>`
+          : `<div>${icon('pin', 16)}${tr(place)} ${tr('· 待搜寻')}</div>`,
       )
       .join('')
     const pages = mail
       .map(
         ({ number, title, text }, i) =>
           `<input type="radio" name="mail" id="letter-${number}" ${i === mail.length - 1 ? 'checked' : ''}>
-        <label for="letter-${number}" title="${title}" aria-label="${title}">${number}</label>
-        <div class="field-note"><b>${title}</b><p>${text}</p></div>`,
+        <label for="letter-${number}" title="${message(title)}" aria-label="${message(title)}">${number}</label>
+        <div class="field-note"><b>${message(title)}</b><p>${tr(text)}</p></div>`,
       )
       .join('')
     const mailbox = state.won
       ? `<div class="mailbox">
-      <h3>${icon('letter', 19)}小满的来信<small>${mail.length} / ${mailCount}</small></h3>
-      ${pages || '<p>看看救援队送来的空投，箱子里也许夹着信。</p>'}
+      <h3>${icon('letter', 19)}${tr('小满的来信')}<small>${mail.length} / ${mailCount}</small></h3>
+      ${pages || `<p>${tr('看看救援队送来的空投，箱子里也许夹着信。')}</p>`}
     </div>`
       : ''
-    return `<div class="split"><section>${header('tower', state.won ? '海峡那头的回音' : '最后的信号')}
-      <p>${summary(state)}</p>
+    return `<div class="split"><section>${header('tower', state.won ? tr('海峡那头的回音') : tr('最后的信号'))}
+      <p>${tr(summary(state))}</p>
       <div class="task-list">${goals
         .map(([key, title]) => {
           const done = key === 'won' || key === 'active' ? state[key] || state.won : bag[key]
-          return `<div class="${done ? 'done' : ''}">${icon(done ? 'check' : 'task', 18)}${title}</div>`
+          return `<div class="${done ? 'done' : ''}">${icon(done ? 'check' : 'task', 18)}${tr(title)}</div>`
         })
         .join(
           '',
-        )}</div><div class="line journal-links">${action('prologue', '重温序章', 'film')}${state.won ? action('ending', '重温终章', 'film') : ''}${action('map', '查看地图', 'map', 'primary')}</div>${fieldGuide(this.g)}${farmList(this.g)}${mailbox}</section>
+        )}</div><div class="line journal-links">${action('prologue', tr('重温序章'), 'film')}${state.won ? action('ending', tr('重温终章'), 'film') : ''}${action('map', tr('查看地图'), 'map', 'primary')}</div>${fieldGuide(this.g)}${farmList(this.g)}${mailbox}</section>
       <aside>
-      ${dogCard(this.g)}${lakeEntry(this.g)}<h3>沿途线索<small>${found.length} / ${clues.length}</small></h3>
+      ${dogCard(this.g)}${lakeEntry(this.g)}<h3>${tr('沿途线索')}<small>${found.length} / ${clues.length}</small></h3>
       <div class="archive">${cards}</div>
-      <h3>生存记录</h3><div class="log">${state.history.map((i) => '<p>' + i + '</p>').join('') || '<p>第 1 天  16:20   抵达松溪镇</p>'}</div>
-      <details class="survival-tips"><summary>生存贴士${icon('hide', 16)}</summary><p>木料堆和碎布可用来制作营火。在室外放置后，可以烹饪或休息 8 小时。</p><p>在住宅门口互动，可用木材和零件加固入口。在背包中存放的物品会留在原地。</p><p>放大地图寻找水井，可以打水。</p></details></aside></div>${this.stats()}`
+      <h3>${tr('生存记录')}</h3><div class="log">${state.history.map((i) => '<p>' + message(i) + '</p>').join('') || `<p>${tr('第 1 天  16:20   抵达松溪镇')}</p>`}</div>
+      <details class="survival-tips"><summary>${tr('生存贴士')}${icon('hide', 16)}</summary><p>${tr('木料堆和碎布可用来制作营火。在室外放置后，可以烹饪或休息 8 小时。')}</p><p>${tr('在住宅门口互动，可用木材和零件加固入口。在背包中存放的物品会留在原地。')}</p><p>${tr('放大地图寻找水井，可以打水。')}</p></details></aside></div>${this.stats()}`
   }
   private mapPanel() {
     return `<div class="map-paper"><canvas id="bigmap"></canvas>
         <div class="map-btns">${action('zoom-in', '＋')}${action('zoom-out', '－')}${action('center', '', 'aim')}</div>
       </div>
       <div class="legend">
-       <span>${icon('task', 15)} 目标</span><span>${icon('pin', 15)} 标记</span>
-       <span>${icon('fish', 16)} 钓点</span><span class="forage-symbol">${icon('leaf', 16)} 野菜</span>
-       <small>拖动浏览 · 点击标记地点</small>
-       ${action('unmark', '清除标记')}
+       <span>${icon('task', 15)} ${tr('目标')}</span><span>${icon('pin', 15)} ${tr('标记')}</span>
+       <span>${icon('fish', 16)} ${tr('钓点')}</span><span class="forage-symbol">${icon('leaf', 16)} ${tr('野菜')}</span>
+       <small>${tr('拖动浏览 · 点击标记地点')}</small>
+       ${action('unmark', tr('清除标记'))}
       </div>`
   }
   private pause() {
-    return `<div class="eyebrow">${icon('pin', 15)} ${district(this.g.p)} · 第 ${this.g.day} 天</div><h1>游戏暂停</h1>
+    return `<div class="eyebrow">${icon('pin', 15)} ${tr(district(this.g.p))} · ${format('第 {0} 天', this.g.day)}</div><h1>${tr('游戏暂停')}</h1>
       <div class="menu">
-       ${action('close', '继续生存', 'play', 'primary')}
-       ${action('save', '保存进度', 'save')}
-       ${action('help', '操作指南', 'help')}
-       ${action('prologue', '重温序章', 'film')}
-       ${action('sound', this.muted ? '打开声音' : '关闭声音', this.muted ? 'mute' : 'sound')}
-       ${action('restart', '重新开始', 'reset')}
+       ${action('close', tr('继续生存'), 'play', 'primary')}
+       ${action('save', tr('保存进度'), 'save')}
+       ${action('help', tr('操作指南'), 'help')}
+       ${action('prologue', tr('重温序章'), 'film')}
+       ${action('sound', this.muted ? tr('打开声音') : tr('关闭声音'), this.muted ? 'mute' : 'sound')}
+       ${action('language', languageButton())}
+       ${action('restart', tr('重新开始'), 'reset')}
       </div>
-      <small>游戏会自动保存在当前浏览器中</small>`
+      <small>${tr('游戏会自动保存在当前浏览器中')}</small>`
   }
   private content(page: Page): string {
     const g = this.g
@@ -315,14 +318,14 @@ export class Panels {
       case 'journal':
         return this.journal()
       case 'help':
-        return `${header('help', '操作指南')}<div class="help-list">${help.map(([k, name, desc]) => `<div>${keycap(k)}<b>${name}</b><span>${desc}</span></div>`).join('')}</div>`
+        return `${header('help', tr('操作指南'))}<div class="help-list">${help.map(([k, name, desc]) => `<div>${keycap(tr(k))}<b>${tr(name)}</b><span>${tr(desc)}</span></div>`).join('')}</div>`
       case 'gate': {
         const gate = this.site!,
           hp = g.state.walls[gate.id],
           error = g.gateError(gate)
-        return `${header('home', hp ? '庇护所' : '加固入口')}<p>${hp ? '路障耐久 ' + hp + ' / 100。拆除后可以进出，背包有空间时可回收一份木材。' : '用 2 份木材和 1 份零件加固入口，可以暂时挡住感染者。休息前先清理屋内，离开前记得拆除路障。'}</p>
-        ${error ? '<p class="lack">' + error + '</p>' : ''}
-        <div class="line">${action('close', '返回')}${error ? '' : action('wall', hp ? '拆除路障' : '加固入口', 'craft', 'primary')}</div>`
+        return `${header('home', hp ? tr('庇护所') : tr('加固入口'))}<p>${hp ? `${tr('路障耐久')} ` + hp + ` ${tr('/ 100。拆除后可以进出，背包有空间时可回收一份木材。')}` : tr('用 2 份木材和 1 份零件加固入口，可以暂时挡住感染者。休息前先清理屋内，离开前记得拆除路障。')}</p>
+        ${error ? '<p class="lack">' + tr(error) + '</p>' : ''}
+        <div class="line">${action('close', tr('返回'))}${error ? '' : action('wall', hp ? tr('拆除路障') : tr('加固入口'), 'craft', 'primary')}</div>`
       }
       case 'dog':
         return dogPanel(g)
@@ -332,18 +335,18 @@ export class Panels {
         return this.fishing.html(g, this.site!)
       case 'sleep':
         if (this.site?.kind === 'camp') return kitchen(g, this.site, this.building)
-        return `${header('moon', '休息 8 小时')}<p>在${this.site!.label}旁休息可以恢复 46 点生命和全部体力，将消耗 18 点饱食度和 23 点水分。</p>${g.restError ? '<p class="lack">' + g.restError + '</p>' : ''}<div class="line">${action('close', '返回')}${g.restError ? '' : action('rest', '开始休息', 'moon', 'primary')}</div>`
+        return `${header('moon', tr('休息 8 小时'))}<p>${format('在{0}旁休息可以恢复 46 点生命和全部体力，将消耗 18 点饱食度和 23 点水分。', tr(this.site!.label))}</p>${g.restError ? '<p class="lack">' + tr(g.restError) + '</p>' : ''}<div class="line">${action('close', tr('返回'))}${g.restError ? '' : action('rest', tr('开始休息'), 'moon', 'primary')}</div>`
       case 'radio': {
         const can = g.bag.radio && g.bag.fuse && g.bag.battery && !g.state.won && !g.state.active
-        return `${header('tower', '北岭广播站')}<p>${g.state.won ? '频道里有人在报平安。小满和救援队每天早上八点会送来补给。' : g.state.active ? '信号传输中，保持在广播站周围 16 米内。' : can ? '我把对讲机接上控制台。等电台稳定了，就能给小满发信号。启动广播会引来感染者，留在控制台周围 16 米内坚守 60 秒，越界会暂停传输。' : '需要对讲机、蓄电池与保险丝。查看生存日志寻找线索。'}</p>
-        <div class="line">${action('close', '返回')}${can ? action('signal', '启动广播', 'tower', 'primary') : action('journal', '生存日志', 'journal')}</div>`
+        return `${header('tower', tr('北岭广播站'))}<p>${g.state.won ? tr('频道里有人在报平安。小满和救援队每天早上八点会送来补给。') : g.state.active ? tr('信号传输中，保持在广播站周围 16 米内。') : can ? tr('我把对讲机接上控制台。等电台稳定了，就能给小满发信号。启动广播会引来感染者，留在控制台周围 16 米内坚守 60 秒，越界会暂停传输。') : tr('需要对讲机、蓄电池与保险丝。查看生存日志寻找线索。')}</p>
+        <div class="line">${action('close', tr('返回'))}${can ? action('signal', tr('启动广播'), 'tower', 'primary') : action('journal', tr('生存日志'), 'journal')}</div>`
       }
       case 'dead':
-        return `<div class="eyebrow">${icon('skull', 20)} 第 ${g.day} 天 · ${g.state.cause}</div><h1>你未能幸存</h1>${this.stats()}<div class="line">${action('restart', '重新开始', 'reset', 'primary')}</div>`
+        return `<div class="eyebrow">${icon('skull', 20)} ${format('第 {0} 天', g.day)} · ${tr(g.state.cause)}</div><h1>${tr('你未能幸存')}</h1>${this.stats()}<div class="line">${action('language', languageButton())}${action('restart', tr('重新开始'), 'reset', 'primary')}</div>`
       case 'success':
-        return `<div class="eyebrow">${icon('tower', 20)} 北岭广播站</div><h1>海峡那头的回音</h1><p>小满和诊所的人在对岸安顿下来了。救援队每天早上八点会往松溪镇空投补给。开箱时，记得看看她夹在里面的信。</p>${this.stats()}<div class="line">${action('close', '继续生存', 'play', 'primary')}</div>`
+        return `<div class="eyebrow">${icon('tower', 20)} ${tr('北岭广播站')}</div><h1>${tr('海峡那头的回音')}</h1><p>${tr('小满和诊所的人在对岸安顿下来了。救援队每天早上八点会往松溪镇空投补给。开箱时，记得看看她夹在里面的信。')}</p>${this.stats()}<div class="line">${action('close', tr('继续生存'), 'play', 'primary')}</div>`
       case 'restart':
-        return `${header('reset', '重新开始生存？')}<p>当前存档会被替换，本次生存进度将无法恢复。</p><div class="line">${action('close', '取消')}${action('confirm', '确认重新开始', 'reset', 'danger')}</div>`
+        return `${header('reset', tr('重新开始生存？'))}<p>${tr('当前存档会被替换，本次生存进度将无法恢复。')}</p><div class="line">${action('close', tr('取消'))}${action('confirm', tr('确认重新开始'), 'reset', 'danger')}</div>`
     }
   }
   update(dt: number) {
@@ -359,7 +362,7 @@ export class Panels {
       ? `<nav>${tabs
           .map(
             ([id, label, key]) =>
-              `<button data-action="${id}" class="${id === page ? 'current' : ''}">${icon(id)}${label}${keycap(key)}</button>`,
+              `<button data-action="${id}" class="${id === page ? 'current' : ''}">${icon(id)}${tr(label)}${keycap(key)}</button>`,
           )
           .join('')}</nav>`
       : ''
@@ -367,7 +370,7 @@ export class Panels {
     this.keeper.detach()
     this.character.detach()
     this.overlay.hidden = false
-    this.overlay.innerHTML = `<div class="panel ${nav ? 'wide' : ''} panel-${page}" role="dialog" aria-modal="true">${top}${page !== 'dead' ? close : ''}<div class="panel-body">${this.content(page)}</div></div>`
+    this.overlay.innerHTML = `<div class="panel ${nav ? 'wide' : ''} panel-${page}" role="dialog" aria-modal="true">${top}${page !== 'dead' ? close() : ''}<div class="panel-body">${this.content(page)}</div></div>`
     if (scroll) this.overlay.querySelector('.panel')!.scrollTop = scroll
     if (page === 'sleep' && this.building && this.site) paintFarm(this.overlay, this.g, this.site)
     if (page === 'dog') dogPortrait(this.overlay.querySelector('canvas')!)
@@ -389,7 +392,7 @@ export class Panels {
         break
       case 'order':
         if (this.page === 'dog' && (value === 'follow' || value === 'stay') && g.dogOrder(value)) {
-          g.note(value === 'follow' ? '麦穗正在跟上你' : '麦穗会在原地等你')
+          g.note(value === 'follow' ? tr('麦穗正在跟上你') : tr('麦穗会在原地等你'))
           this.hide()
         }
         break

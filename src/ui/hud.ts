@@ -1,3 +1,4 @@
+import { format, language, tr, message } from './language'
 import { clamp, distance, type Point } from '../game/math'
 import { count, items, slots } from '../game/items'
 import { MAX_AXE, clockText } from '../game/state'
@@ -61,6 +62,7 @@ export class Hud {
   private clock = ''
   private title = ''
   private root: HTMLElement
+  private labels: (() => void)[] = []
   constructor(
     private game: Game,
     private view: View,
@@ -115,7 +117,27 @@ export class Hud {
     <div id="overlay" hidden></div>
     <div id="notices" aria-live="polite"></div>
     <div id="saved" hidden>${icon('save', 16)} 已存档</div>`
+    // Bind the static labels once. Preserve the canvas elements and their
+    // pointer handlers during a language change.
+    for (const el of this.root.querySelectorAll('[aria-label], [title], [data-tip]')) {
+      for (const attr of ['aria-label', 'title', 'data-tip']) {
+        const original = el.getAttribute(attr)
+        if (original) this.labels.push(() => el.setAttribute(attr, tr(original)))
+      }
+    }
+    for (const el of this.root.querySelectorAll('.keys span, #saved')) {
+      const text = el.lastChild!
+      const original = text.textContent!.trim()
+      this.labels.push(() => (text.textContent = tr(original)))
+    }
     this.map = new GameMap(game, $('#minimap'))
+    this.refreshLanguage()
+  }
+  refreshLanguage() {
+    for (const set of this.labels) set()
+    this.clock = this.title = this.status = ''
+    $('#conditions').replaceChildren()
+    $('#notices').replaceChildren()
     this.update(0)
   }
   notice(text: string, negative = false, n?: number) {
@@ -123,7 +145,7 @@ export class Hud {
     const el = document.createElement('div')
     el.className = negative ? 'negative' : ''
     if (n) el.innerHTML = sprite(n)
-    el.append(text)
+    el.append(message(text))
     list.append(el)
     if (list.children.length > 4) list.firstElementChild?.remove()
     setTimeout(() => el.remove(), 2850)
@@ -138,7 +160,7 @@ export class Hud {
   soundIcon(on: boolean) {
     const el = $('.system button')
     el.innerHTML = icon(on ? 'sound' : 'mute', 22)
-    el.dataset.tip = on ? '静音' : '开启声音'
+    el.dataset.tip = on ? tr('静音') : tr('开启声音')
   }
   private marker(el: HTMLElement, p: Point | undefined, height: number) {
     const has = !!p
@@ -189,11 +211,11 @@ export class Hud {
       this.clock = t + weather
       $('#weather').innerHTML = icon(weather, 25)
       label($('#time'), t)
-      label($('#day'), '第 ' + this.game.day + ' 天')
+      label($('#day'), format('第 {0} 天', this.game.day))
     }
-    label($('#location'), district(p))
-    label($('#taskTitle'), q.title)
-    label($('#taskDesc'), q.desc)
+    label($('#location'), tr(district(p)))
+    label($('#taskTitle'), tr(q.title))
+    label($('#taskDesc'), message(q.desc))
     const signal = $('#signal')
     toggle(signal, s.active)
     if (s.active) {
@@ -217,26 +239,25 @@ export class Hud {
     const growing = site?.kind === 'gather' && !!this.game.renewIn(site)
     const current = (site?.id || '') + (growing ? '-wait' : '')
     if (site && this.title !== current) {
+      const verb = {
+        loot: '搜寻',
+        bed: '休息 · ',
+        camp: '烹饪、建设或休息 · ',
+        fish: '垂钓 · ',
+        keeper: '交谈 · ',
+        dog: '结伴 · ',
+        gate: '查看',
+        well: '使用',
+        tower: '使用',
+        gather: growing ? '生长中 · ' : '采集',
+      }[site.kind]
       action.innerHTML =
-        keycap('E') +
-        {
-          loot: '搜寻',
-          bed: '休息 · ',
-          camp: '烹饪、建设或休息 · ',
-          fish: '垂钓 · ',
-          keeper: '交谈 · ',
-          dog: '结伴 · ',
-          gate: '查看',
-          well: '使用',
-          tower: '使用',
-          gather: growing ? '生长中 · ' : '采集',
-        }[site.kind] +
-        site.label
+        keycap('E') + (language === 'en' ? tr(verb.trim()) + ' ' + tr(site.label) : verb + site.label)
     }
     this.title = current
     const status = [
       p.crouch ? '潜行' : '',
-      this.game.fedMinutes ? '饱腹 ' + this.game.fedMinutes + ' 分' : '',
+      this.game.fedMinutes ? tr('饱腹') + ' ' + this.game.fedMinutes + ' ' + tr('分') : '',
       p.bleed ? '流血' : '',
       p.food < 20 ? '饥饿' : '',
       p.water < 20 ? '口渴' : '',
@@ -252,7 +273,7 @@ export class Hud {
         .filter(Boolean)
         .map(
           (i) =>
-            `<span class="${['潜行', '手电筒'].includes(i) || i.startsWith('饱腹') ? 'active' : ''}">${i}</span>`,
+            `<span class="${['潜行', '手电筒'].includes(i) || i.startsWith(tr('饱腹')) ? 'active' : ''}">${tr(i)}</span>`,
         )
         .join('')
     }

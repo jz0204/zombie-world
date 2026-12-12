@@ -615,3 +615,79 @@
     background: linear-gradient(64deg, #030d0dee, transparent 65%);
   }
 }
+
+#story [data-story='language'] {
+  width: auto;
+  border-radius: 24px;
+  padding-inline: 17px;
+  font-size: 14px;
+  font-weight: 700;
+}
+#story:not(.cover) [data-story='language'] {
+  display: none;
+}
+html:lang(en) .story-logo {
+  font-size: min(11vw, 19vh);
+  margin-bottom: 0.32em;
+}
+html:lang(en) .story-logo h1 {
+  font: 800 1em/0.94 var(--digits);
+  letter-spacing: 0.014em;
+  transform: none;
+  text-shadow: 0 0.05em 0.16em #0d1414a6;
+}
+html:lang(en) .story-logo > div {
+  margin-top: 0.5em;
+  font-size: 0.19em;
+}
+html:lang(en) .story-copy p {
+  line-height: 1.48;
+  letter-spacing: normal;
+  max-width: 62ch;
+}
+html:lang(en) .cover .story-copy p {
+  max-width: min(47vw, 48ch);
+}
+html:lang(en) .story-copy h2,
+html:lang(en) #story button {
+  letter-spacing: normal;
+}
+@media (max-aspect-ratio: 5/4) {
+  html:lang(en) .story-logo {
+    font-size: min(19vw, 16vh);
+  }
+  html:lang(en) .cover .story-copy p {
+    max-width: 49ch;
+  }
+}
+@media (max-width: 570px) {
+  html:lang(en) #story [data-story='next'] {
+    padding-inline: 1em;
+    gap: 0.5em;
+  }
+  html:lang(en) .story-controls {
+    gap: 4vw;
+  }
+  html:lang(en) .story-copy h2 {
+    font-size: 14px;
+    gap: 6px;
+  }
+  html:lang(en) .story-code {
+    flex-shrink: 0;
+  }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  html:lang(en) .story-logo {
+    font-size: 10vw;
+  }
+  html:lang(en) .cover .story-copy p {
+    max-width: 58vw;
+    font-size: 13px;
+  }
+  html:lang(en) .story-copy p {
+    font-size: 16px;
+  }
+  html:lang(en) .story-controls {
+    margin-top: 3vh;
+  }
+}

@@ -1,3 +1,4 @@
+import { tr } from './language'
 import { clamp, distance, Random, TAU, turn, type Point } from '../game/math'
 import { VIEW_ANGLE, lake, roads, SHORE, type World } from '../game/world'
 import { hasLamp, illuminated } from '../game/keeper'
@@ -33,6 +34,7 @@ function text(c: Canvas, label: string, x: number, z: number, color: string, sz:
   c.font = 'bold ' + sz + 'px "Microsoft Yahei", "Noto Sans CJK SC", sans-serif'
   c.textAlign = 'center'
   c.textBaseline = 'middle'
+  label = tr(label)
   c.strokeText(label, x, z)
   c.fillText(label, x, z)
   c.restore()

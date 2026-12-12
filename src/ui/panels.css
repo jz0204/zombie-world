@@ -919,3 +919,57 @@
 .mailbox input:not(:checked) + label + .field-note {
   display: none;
 }
+
+html:lang(en) .panel :is(.action, nav button, h1, h2, h3, small) {
+  letter-spacing: normal;
+}
+html:lang(en) .panel nav button {
+  padding-inline: min(1.5vw, 16px);
+}
+html:lang(en) .line,
+html:lang(en) .legend {
+  flex-wrap: wrap;
+}
+html:lang(en) .supply small {
+  font-size: 12px;
+  line-height: 1.1;
+}
+html:lang(en) .action {
+  gap: 6px;
+  padding-inline: 12px;
+}
+html:lang(en) .panel p {
+  line-height: 1.48;
+}
+@media (max-width: 730px) {
+  html:lang(en) .panel nav button {
+    padding-inline: clamp(5px, 1.8vw, 11px);
+    font-size: 13px;
+  }
+  html:lang(en) .panel .action {
+    padding-inline: 9px;
+  }
+  html:lang(en) .supply small {
+    font-size: 11px;
+  }
+}
+@media (max-width: 370px) {
+  html:lang(en) .panel nav button {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+}
+
+html:lang(en) .meal .action {
+  white-space: normal;
+  line-height: 1.1;
+  padding-inline: 4px;
+  font-size: 12px;
+}
+html:lang(en) .nutrition {
+  flex-wrap: wrap;
+}
+html:lang(en) .camp-tracks .directions button {
+  min-width: 0;
+  flex-wrap: wrap;
+}

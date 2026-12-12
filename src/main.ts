@@ -1,4 +1,5 @@
 import './ui/hud.css'
+import { initLanguage, switchLanguage } from './ui/language'
 import './ui/panels.css'
 import { World } from './game/world'
 import { Game } from './game/simulation'
@@ -11,6 +12,7 @@ import { Panels, type Page } from './ui/panels'
 import { Effects } from './ui/effects'
 import { StoryPlayer } from './ui/story'
 
+initLanguage()
 const world = new World()
 const game = new Game(world, loadRun(world))
 // Leave a restored survivor safe until the first movement, attack, or interaction.
@@ -35,6 +37,7 @@ const story = new StoryPlayer(
     requested = true
   },
   toggleSound,
+  toggleLanguage,
 )
 const input = new Input(view, game, {
   gesture: () => audio.start(),
@@ -59,6 +62,13 @@ function save(manual = false) {
     saveError = true
   } else if (manual) hud.saved()
 }
+function toggleLanguage() {
+  switchLanguage()
+  hud.refreshLanguage()
+  hud.soundIcon(!audio.muted)
+  panels.render()
+  requested = true
+}
 function toggleSound() {
   audio.toggle()
   panels.muted = audio.muted
@@ -69,7 +79,7 @@ function command(raw: string) {
   if (story.active) return
   const [id, arg] = raw.split(':')
   const prev = panels.page
-  if (game.dead && !['close', 'escape', 'restart', 'confirm'].includes(id)) return
+  if (game.dead && !['close', 'escape', 'restart', 'confirm', 'language'].includes(id)) return
   if (prev === 'restart' && !['close', 'escape', 'confirm'].includes(id)) return
   switch (id) {
     case 'confirm':
@@ -104,6 +114,9 @@ function command(raw: string) {
       break
     case 'save':
       save(true)
+      break
+    case 'language':
+      toggleLanguage()
       break
     case 'sound':
       toggleSound()

@@ -1,3 +1,4 @@
+import { tr } from './language'
 import './keeper.css'
 import { contents, items, type Bag } from '../game/items'
 import { hasLamp, illuminated, lampsNeeded, tradeIds, trades } from '../game/keeper'
@@ -15,76 +16,81 @@ const button = (action: string, title: string, symbol: Icon = 'arrow') =>
 const lights = (g: Game) => Math.min(g.state.keeper.lit.length, lampsNeeded) + ' / ' + lampsNeeded
 function tracking(g: Game) {
   const { target } = g.lakeTask
-  const text = target.kind === 'keeper' ? '标记小屋' : '标记栈桥'
+  const text = target.kind === 'keeper' ? tr('标记小屋') : tr('标记栈桥')
   return `<button class="track-lake" data-action="track-lake">${icon('pin', 16)}${text} · ${Math.round(distance(g.p, target))} m</button>`
 }
 export function lakeEntry(g: Game) {
   const k = g.state.keeper
-  return `<div class="lake-task"><div><h3>${icon(k.returned ? 'check' : 'lantern', 18)}湖畔留灯</h3>
-    <small>${k.returned ? '已完成' : k.gift ? '引路灯 ' + lights(g) : '支线'}</small></div>
-    <p>${g.lakeTask.desc}</p>${tracking(g)}</div>`
+  return `<div class="lake-task"><div><h3>${icon(k.returned ? 'check' : 'lantern', 18)}${tr('湖畔留灯')}</h3>
+    <small>${k.returned ? tr('已完成') : k.gift ? `${tr('引路灯')} ` + lights(g) : tr('支线')}</small></div>
+    <p>${tr(g.lakeTask.desc)}</p>${tracking(g)}</div>`
 }
 export function lampPrompt(g: Game, site: Site) {
   const k = g.state.keeper
   if (!k.gift || !hasLamp(site)) return ''
   const lit = illuminated(k, site)
-  return `<div class="lamp-prompt"><span>${icon('lantern', 17)}${lit ? '灯已点亮' : '湖畔留灯'}　${k.returned ? '' : lights(g)}</span>
-    ${lit ? (k.returned ? '' : tracking(g)) : button('light-lamp', '点亮引路灯', 'lantern')}</div>`
+  return `<div class="lamp-prompt"><span>${icon('lantern', 17)}${lit ? tr('灯已点亮') : tr('湖畔留灯')}　${k.returned ? '' : lights(g)}</span>
+    ${lit ? (k.returned ? '' : tracking(g)) : button('light-lamp', tr('点亮引路灯'), 'lantern')}</div>`
 }
 
 function stock(b: Bag) {
   return contents(b)
-    .map((id) => `<span title="${items[id].name}">${sprite(items[id].icon)}${items[id].name} ×${b[id]}</span>`)
+    .map(
+      (id) =>
+        `<span title="${tr(items[id].name)}">${sprite(items[id].icon)}${tr(items[id].name)} ×${b[id]}</span>`,
+    )
     .join('')
 }
 function tradeList(g: Game) {
-  return `<section class="barter"><h3>物资交换<small>每天每种限换一次</small></h3>
+  return `<section class="barter"><h3>${tr('物资交换')}<small>${tr('每天每种限换一次')}</small></h3>
     ${tradeIds
       .map((id) => {
         const { cost, receive } = trades[id]
         const error = g.tradeIssue(id)
-        return `<div>${stock(cost)}${icon('arrow', 17)}${stock(receive)}<button class="action" data-action="barter:${id}" ${error ? 'disabled' : ''}>${error || '交换'}</button></div>`
+        return `<div>${stock(cost)}${icon('arrow', 17)}${stock(receive)}<button class="action" data-action="barter:${id}" ${error ? 'disabled' : ''}>${error ? tr(error) : tr('交换')}</button></div>`
       })
       .join('')}</section>`
 }
 function story(g: Game) {
   const k = g.state.keeper
   if (!k.accepted)
-    return `<p>昨晚风大，三座栈桥的灯全灭了。摸黑划船的人找不到岸，我就在这儿举了一夜灯。</p>
-    <p>你要是生了火，能给我捎份热饭吗？</p><div>${button('accept', '我来想办法', 'pot')}</div>`
+    return `<p>${tr('昨晚风大，三座栈桥的灯全灭了。摸黑划船的人找不到岸，我就在这儿举了一夜灯。')}</p>
+    <p>${tr('你要是生了火，能给我捎份热饭吗？')}</p><div>${button('accept', tr('我来想办法'), 'pot')}</div>`
   if (!k.gift) {
     const meals = dishes
       .filter((id) => g.bag[id])
       .map(
         (id) =>
-          `<button class="action serve" data-action="deliver:${id}">${sprite(items[id].icon)}送出${items[id].name}</button>`,
+          `<button class="action serve" data-action="deliver:${id}">${sprite(items[id].icon)}${tr('送出')}${tr(items[id].name)}</button>`,
       )
       .join('')
-    return `<p>栈桥上有钓竿，岸边开黄花的野菜也长起来了。我不挑食，有口热的就好。</p>
-      <small>送出任意一份熟食，解锁物资交换。</small>
-      <div>${meals || (g.camps.length ? button('track:camp', '标记最近营火', 'pin') : button('fire-recipe', '制作营火套件', 'flame'))}</div>`
+    return `<p>${tr('栈桥上有钓竿，岸边开黄花的野菜也长起来了。我不挑食，有口热的就好。')}</p>
+      <small>${tr('送出任意一份熟食，解锁物资交换。')}</small>
+      <div>${meals || (g.camps.length ? button('track:camp', tr('标记最近营火'), 'pin') : button('fire-recipe', tr('制作营火套件'), 'flame'))}</div>`
   }
   if (k.lit.length < lampsNeeded)
-    return `<p>${items[k.gift].name}真香。再搭把手吧！每座栈桥的灯座下都有备用灯芯。点亮两盏灯，夜里就能靠它们找准方向了。</p>
-    <small>在明镜湖的栈桥互动 · 引路灯 ${lights(g)}</small><div>${tracking(g)}</div>`
+    return `<p>${tr(items[k.gift].name)}${tr('真香。再搭把手吧！每座栈桥的灯座下都有备用灯芯。点亮两盏灯，夜里就能靠它们找准方向了。')}</p>
+    <small>${tr('在明镜湖的栈桥互动 · 引路灯')} ${lights(g)}</small><div>${tracking(g)}</div>`
   if (!k.returned)
-    return `<p>你点的灯把一条小船引回了岸。船上那人问我，谁还在给湖面留灯？我说，是便利店那家的哥哥。</p>
-    <p>这件巡湖外套给你。下回隔着水，我也好一眼认出你来。</p><div>${button('collect-jacket', '收下巡湖外套', 'character')}</div>`
-  return `<p>看见水面上的灯了吗？只要灯亮着，就知道岸边还有人等。今天过来，缺点什么？</p><div>${button('character', '查看巡湖外套', 'character')}</div>`
+    return `<p>${tr('你点的灯把一条小船引回了岸。船上那人问我，谁还在给湖面留灯？我说，是便利店那家的哥哥。')}</p>
+    <p>${tr('这件巡湖外套给你。下回隔着水，我也好一眼认出你来。')}</p><div>${button('collect-jacket', tr('收下巡湖外套'), 'character')}</div>`
+  return `<p>${tr('看见水面上的灯了吗？只要灯亮着，就知道岸边还有人等。今天过来，缺点什么？')}</p><div>${button('character', tr('查看巡湖外套'), 'character')}</div>`
 }
 export function keeperPanel(g: Game) {
   const k = g.state.keeper
-  const question = g.state.won ? '对岸来消息了吗？' : '你见过小满吗？'
+  const question = g.state.won ? tr('对岸来消息了吗？') : tr('你见过小满吗？')
   const answer = g.state.won
-    ? '今早对岸来过电话。小满让我看住你，别又拿罐头当一天三顿。'
-    : '她借走了我的雨衣，说船上风大，得留给一个抱孩子的妈妈。临走还在门上敲了三下，前两下快，最后一下拖得长。'
+    ? tr('今早对岸来过电话。小满让我看住你，别又拿罐头当一天三顿。')
+    : tr(
+        '她借走了我的雨衣，说船上风大，得留给一个抱孩子的妈妈。临走还在门上敲了三下，前两下快，最后一下拖得长。',
+      )
   return `<section class="conversation">
-    <div class="lake-portrait"><canvas width="360" height="420" aria-label="守湖人林岚"></canvas></div>
-    <div class="speech"><small>明镜湖 · 守湖人</small>
-      <h2>林岚</h2>${story(g)}</div>
+    <div class="lake-portrait"><canvas width="360" height="420" aria-label="${tr('守湖人林岚')}"></canvas></div>
+    <div class="speech"><small>${tr('明镜湖 · 守湖人')}</small>
+      <h2>${tr('林岚')}</h2>${story(g)}</div>
     </section><details class="ask"><summary>${question}${icon('hide', 16)}</summary><p>${answer}</p></details>
     ${k.gift ? tradeList(g) : ''}
-    <div class="line"><small>负重 ${g.weight.toFixed(1)} / ${g.limit} kg</small><button class="action" data-action="close">离开</button></div>`
+    <div class="line"><small>${tr('负重')} ${g.weight.toFixed(1)} / ${g.limit} kg</small><button class="action" data-action="close">${tr('离开')}</button></div>`
 }
 export class KeeperPortrait {
   private actor?: Actor
