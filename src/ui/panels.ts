@@ -190,14 +190,14 @@ export class Panels {
   }
   private journal() {
     return `<div class="split"><section>${header('tower', '最后的信号')}
-      <p>松溪镇的广播已经沉寂了一个月。找到备用电源和保险丝，试试北岭那座旧广播站，也许还有人在听。</p>
+      <p>妹妹小满在便利店门口留了一部对讲机。找到它，修好北岭广播站，把我们小时候的暗号发出去。</p>
       <div class="task-list">${goals
         .map(([key, title]) => {
           const done =
             key === 'won' || key === 'active' ? this.g.state[key] || this.g.state.won : this.g.bag[key]
           return `<div class="${done ? 'done' : ''}">${icon(done ? 'check' : 'task', 18)}${title}</div>`
         })
-        .join('')}</div><div class="line">${action('map', '查看地图', 'map', 'primary')}</div></section>
+        .join('')}</div><div class="line">${action('prologue', '重温序章', 'film')}${action('map', '查看地图', 'map', 'primary')}</div></section>
       <aside><h3>生存记录</h3><div class="log">${this.g.state.history.map((i) => '<p>' + i + '</p>').join('') || '<p>第 1 天  16:20   抵达松溪镇</p>'}</div>
       <h3>生存贴士</h3><p>木料堆和碎布可用来制作营火。在室外放置后，可以休息 8 小时。</p><p>在住宅门口互动，可用木材和零件加固入口。在背包中存放的物品会留在原地。</p><p>放大地图寻找水井，可以打水。</p></aside></div>${this.stats()}`
   }
@@ -217,6 +217,7 @@ export class Panels {
        ${action('close', '继续生存', 'play', 'primary')}
        ${action('save', '保存进度', 'save')}
        ${action('help', '操作指南', 'help')}
+       ${action('prologue', '重温序章', 'film')}
        ${action('sound', this.muted ? '打开声音' : '关闭声音', this.muted ? 'mute' : 'sound')}
        ${action('restart', '重新开始', 'reset')}
       </div>

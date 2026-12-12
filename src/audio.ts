@@ -8,6 +8,7 @@ export class AudioEngine {
   private noise?: AudioBuffer
   private rain?: GainNode
   private wind?: GainNode
+  private score?: GainNode
   muted = soundPref()
   start() {
     if (this.muted || typeof AudioContext === 'undefined') return
@@ -64,6 +65,7 @@ export class AudioEngine {
     type: OscillatorType | 'noise',
     delay = 0,
     pan = 0,
+    output = this.bus!,
   ) {
     const c = this.ctx!,
       t = c.currentTime + delay,
@@ -74,7 +76,7 @@ export class AudioEngine {
     env.gain.exponentialRampToValueAtTime(level, t + Math.min(0.035, dur * 0.18))
     env.gain.exponentialRampToValueAtTime(0.0001, t + dur)
     env.connect(panner)
-    panner.connect(this.bus!)
+    panner.connect(output)
     if (type === 'noise') {
       const src = c.createBufferSource(),
         filter = c.createBiquadFilter()
@@ -94,6 +96,54 @@ export class AudioEngine {
       osc.connect(env)
       osc.start(t)
       osc.stop(t + dur)
+    }
+  }
+  // Each shot has its own gain so a skip, rewind or mute also silences
+  // all the notes scheduled later in that shot, without cutting off game SFX.
+  stopScore() {
+    if (this.score) {
+      this.score.gain.setTargetAtTime(0, this.ctx!.currentTime, 0.025)
+      this.score = undefined
+    }
+  }
+  cue(scene: 'valley' | 'radio' | 'home' | 'market') {
+    this.stopScore()
+    if (!this.ctx || this.muted) return
+    const out = (this.score = this.ctx.createGain())
+    out.connect(this.bus!)
+    const note = (hz: number, at: number, duration: number, level: number, pan: number) => {
+      this.tone(hz, hz, duration, level, 'sine', at, pan, out)
+      this.tone(hz * 2.004, hz * 2, duration * 0.62, level * 0.26, 'sine', at, pan, out)
+      this.tone(hz, hz, duration, level * 0.21, 'sine', at + 0.26, -pan, out)
+    }
+    const staticBurst = (delay: number, volume: number) =>
+      this.tone(3800, 350, 0.85, volume, 'noise', delay, -0.15, out)
+    if (scene === 'radio' || scene === 'market') staticBurst(0.02, 0.14)
+    if (scene === 'radio' || scene === 'home') {
+      // Two short pulses, one long. The same rhythm comes back as
+      // the sound of knuckles against the door in the flashback.
+      for (const [at, length] of [
+        [0.36, 0.14],
+        [0.66, 0.14],
+        [1.08, 0.57],
+      ]) {
+        if (scene === 'radio') {
+          this.tone(733, 733, length * 1.6, 0.125, 'sine', at, 0, out)
+          staticBurst(at, 0.039)
+        } else {
+          this.tone(191, 128, length + 0.1, 0.21, 'triangle', at, 0.23, out)
+          this.tone(1800, 520, 0.09, 0.24, 'noise', at, 0.2, out)
+        }
+      }
+    }
+    const notes = {
+      valley: [98, 147, 196, 220, 294],
+      radio: [73.42, 220, 261.63, 329.63, 293.66],
+      home: [87.31, 220, 349.23, 440, 392],
+      market: [65.41, 196, 293.66, 329.63, 220],
+    }[scene]
+    for (const [i, hz] of notes.entries()) {
+      note(hz, [0, 1.58, 2.15, 3.73, 4.52][i], i ? 3.8 : 7.5, i ? 0.068 : 0.108, i % 2 ? 0.32 : -0.32)
     }
   }
   play(sound: Sound, pan = 0) {

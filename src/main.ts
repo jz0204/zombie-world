@@ -10,6 +10,7 @@ import { View } from './render/view'
 import { Hud, $ } from './ui/hud'
 import { Panels, type Page } from './ui/panels'
 import { Effects } from './ui/effects'
+import { StoryPlayer } from './ui/story'
 
 const world = new World()
 const game = new Game(world, loadRun(world))
@@ -21,12 +22,27 @@ const hud = new Hud(game, view)
 const effects = new Effects(game, view)
 const panels = new Panels(game, hud)
 const audio = new AudioEngine()
+const story = new StoryPlayer(
+  audio,
+  (replay) => {
+    input.clear()
+    if (!replay) {
+      game.state.prologueSeen = true
+      save()
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.body.animate([{ opacity: 0.14 }, { opacity: 1 }], { duration: 550, easing: 'ease-out' })
+      }
+    }
+    requested = true
+  },
+  toggleSound,
+)
 const input = new Input(view, game, {
   gesture: () => audio.start(),
   command,
-  paused: () => !!panels.page || !view.ready,
+  paused: () => story.active || !!panels.page || !view.ready,
   blur: () => {
-    if (!panels.page && game.state.started) {
+    if (!story.active && !panels.page && game.state.started) {
       panels.show('pause')
       save()
     }
@@ -35,6 +51,7 @@ const input = new Input(view, game, {
 let time = 0,
   ambient = 0,
   last = 0,
+  waiting = true,
   requested = false,
   saveError = false
 function save(manual = false) {
@@ -43,7 +60,14 @@ function save(manual = false) {
     saveError = true
   } else if (manual) hud.saved()
 }
+function toggleSound() {
+  audio.toggle()
+  panels.muted = audio.muted
+  hud.soundIcon(!audio.muted)
+  panels.render()
+}
 function command(raw: string) {
+  if (story.active) return
   const [id, arg] = raw.split(':')
   const prev = panels.page
   if (game.dead && !['close', 'escape', 'restart', 'confirm'].includes(id)) return
@@ -58,7 +82,8 @@ function command(raw: string) {
       input.clear()
       view.reset()
       time = ambient = 0
-      save(true)
+      save()
+      story.show()
       break
     case 'escape':
     case 'pause':
@@ -80,10 +105,10 @@ function command(raw: string) {
       save(true)
       break
     case 'sound':
-      audio.toggle()
-      panels.muted = audio.muted
-      hud.soundIcon(!audio.muted)
-      panels.render()
+      toggleSound()
+      break
+    case 'prologue':
+      story.show(true)
       break
     case 'crouch':
       if (!prev) {
@@ -143,18 +168,21 @@ function events() {
 }
 function frame(now: number) {
   const dt = last ? Math.min(0.12, Math.max(0.001, (now - last) / 1000)) : 0.016
-  if (!panels.page || requested || !view.ready) {
-    if (!panels.page && view.ready) {
+  story.update(dt)
+  const playing = !story.active && !panels.page
+  if (playing || requested || waiting || !view.ready) {
+    if (playing && view.ready) {
       time += dt
       game.tick(dt, input.read())
       events()
     }
-    if ((ambient -= dt) < 0) {
+    if (!story.active && (ambient -= dt) < 0) {
       audio.weather(game.rain, game.night, time)
       ambient = 1
     }
     view.update(game, dt, time)
-    if (view.ready) {
+    if (waiting && view.ready) {
+      waiting = false
       document.getElementById('loading')?.remove()
       if (resuming) {
         resuming = false
@@ -178,7 +206,7 @@ window.addEventListener('pagehide', () => save())
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     input.clear()
-    if (!panels.page && game.state.started) panels.show('pause')
+    if (!story.active && !panels.page && game.state.started) panels.show('pause')
     save()
   }
   audio.suspend(document.hidden)
@@ -187,7 +215,8 @@ document.addEventListener('visibilitychange', () => {
 panels.muted = audio.muted
 hud.soundIcon(!audio.muted)
 if (game.dead) panels.show('dead')
+else if (!game.state.prologueSeen) story.show()
 if (import.meta.env.DEV && location.search.includes('inspect'))
-  Object.assign(window, { game, view, hud, panels, input, command })
+  Object.assign(window, { game, view, hud, panels, input, command, story })
 requested = true
 frame(performance.now())

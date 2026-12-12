@@ -66,6 +66,7 @@ export type Objective = {
 }
 export type Run = {
   version: 1
+  prologueSeen: boolean
   player: Player
   enemies: Enemy[]
   clock: number
@@ -123,6 +124,7 @@ export function makeEnemy({ id, x, z, skin }: EnemySpawn): Enemy {
 export function newRun(world: World): Run {
   return {
     version: 1,
+    prologueSeen: false,
     started: false,
     elapsed: 0,
     clock: START,

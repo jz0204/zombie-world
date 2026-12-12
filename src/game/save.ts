@@ -66,6 +66,10 @@ export function decodeRun(raw: string, world: World): Run | undefined {
     for (const [id, hp] of Object.entries(s.walls ?? {})) {
       if (world.sites.get(id)?.kind !== 'gate' || !Number.isFinite(hp) || hp <= 0) return
     }
+    // A save made before the prologue existed can safely resume mid-quest.
+    // An untouched old save at the spawn point still gets the new opening.
+    if (typeof s.prologueSeen !== 'boolean')
+      s.prologueSeen = !!s.started || s.elapsed > 0 || p.hp <= 0 || !!s.won || s.looted > 0
     return s
   } catch {
     return undefined

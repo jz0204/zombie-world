@@ -33,6 +33,19 @@ test('The opening is safe until the first action', () => {
   assert(g.p.x > 0.81)
   assert(g.state.elapsed > 0.2)
 })
+test('Opening is per run and migrates v1 saves without resetting a survivor', () => {
+  const g = new Game(world)
+  const legacy = () => JSON.stringify({ ...g.state, prologueSeen: undefined })
+  assert.equal(decodeRun(legacy(), world)?.prologueSeen, false)
+  g.state.prologueSeen = true
+  assert.equal(decodeRun(JSON.stringify(g.state), world)?.prologueSeen, true)
+  step(g, 1, { ...idle, x: 1 })
+  g.take(g.site('intro')!)
+  const restored = decodeRun(legacy(), world)!
+  assert.deepEqual(restored, JSON.parse(JSON.stringify(g.state)))
+  g.restart()
+  assert.equal(g.state.prologueSeen, false)
+})
 test('Map generation is stable for existing saves', () => {
   const second = new World()
   assert.deepEqual(world.sites, second.sites)

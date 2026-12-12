@@ -18,6 +18,8 @@ const paths = {
   pause:
     '<rect x="5" y="4" width="5" height="16" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4" width="5" height="16" rx="1" fill="currentColor" stroke="none"/>',
   play: '<path d="M6 3v18l14-9Z" fill="currentColor"/>',
+  skip: '<path d="m4 6 6 6-6 6m9-12 6 6-6 6" />',
+  film: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 4v16M18 4v16M2 9h4M2 15h4M18 9h4M18 15h4m-8-6 4 3-4 3z"/>',
   close: '<path d="m5 5 14 14M5 19 19 5"/>',
   arrow: '<path d="M3 12h18m-7-7 7 7-7 7"/>',
   check: '<path d="m3 12 6 6L21 5"/>',

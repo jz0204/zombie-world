@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('../dist/', import.meta.url))
 const mime = {
   '.png': 'image/png',
+  '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
@@ -26,6 +27,7 @@ const license = (name, dir) =>
 const credits = [
   license('Three.js', 'three'),
   license('Barlow Condensed', '@fontsource/barlow-condensed'),
+  'Ma Shan Zheng\n\n' + readFileSync(new URL('../src/ui/story/OFL.txt', import.meta.url), 'utf8'),
 ].join('\n\n')
 writeFileSync(asset('credits.txt'), credits)
 const entry = readFileSync(asset('index.html'), 'utf8')
@@ -46,6 +48,7 @@ const html = entry
 if (
   /<(?:link|script)\b[^>]*\b(?:src|href)="(?!data:)/.test(html) ||
   !html.includes('<script type="module">') ||
+  !html.includes('data:image/webp') ||
   !html.includes('data:image/png')
 )
   throw Error('Offline build still has external dependencies or is missing the game')
