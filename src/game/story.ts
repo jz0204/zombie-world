@@ -27,6 +27,23 @@ export const clues = [
   },
 ] as const
 
+export type Reply = 'door' | 'sorry'
+export const isReply = (value: unknown): value is Reply => value === 'door' || value === 'sorry'
+export const clueFilms = { radio: 'receiver', battery: 'garage', fuse: 'clinic' } as const
+export type Interlude = (typeof clueFilms)[keyof typeof clueFilms] | 'signal' | 'barley'
+export type Chapter = 'prologue' | Interlude | 'ending'
+
+// Derive the archive directly from durable achievements. This also gives
+// earlier saves their missing scenes without interrupting a resumed game.
+export function unlocked(run: Run): Chapter[] {
+  const films: Chapter[] = ['prologue']
+  for (const { item } of foundClues(run.player.bag)) films.push(clueFilms[item])
+  if (run.dog.mode !== 'stray') films.push('barley')
+  if (run.active || run.won) films.push('signal')
+  if (run.won) films.push('ending')
+  return films
+}
+
 export const foundClues = (bag: Bag) => clues.filter(({ item }) => bag[item])
 export const summary = ({ won, active, player: { bag } }: Run) => {
   if (won) return '海峡那头传来了熟悉的暗号。小满和诊所的人都到了对岸，救援队每天早上八点会送来补给。'
@@ -46,6 +63,11 @@ const letters = [
   '等店再开起来，我想把门铃拆了。听你敲门就好。——小满',
 ]
 
+const answers: Record<Reply, string> = {
+  door: '哥，等我回来，你可得站在门外等着。不许用钥匙，我想再给你开一次门。——小满',
+  sorry: '哥，那天我也摔了门。咱俩扯平了。等我回来，陪我把门轴修好吧。——小满',
+}
+
 export const mailCount = letters.length
 
 // Drops are never removed or reordered. Tie each letter to its original
@@ -59,7 +81,7 @@ export function deliveries(run: Run) {
       site: id,
       number: i + 1,
       title: '随箱来信 · 第 ' + (i + 1) + ' 封',
-      text: letters[i],
+      text: i === 0 && run.reply ? answers[run.reply] : letters[i],
       collected: Object.hasOwn(run.stocks, id),
     }))
 }

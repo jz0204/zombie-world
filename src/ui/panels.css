@@ -973,3 +973,31 @@ html:lang(en) .camp-tracks .directions button {
   min-width: 0;
   flex-wrap: wrap;
 }
+
+.memories {
+  display: grid;
+  gap: 6px;
+}
+.memories button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  text-align: left;
+  padding: 7px 12px;
+  font-size: 14px;
+  color: #f7e5c1;
+  border-radius: 5px;
+  background: #272c25;
+  border: 1px solid #b4a17b46;
+}
+.memories button:hover {
+  background: #3a3b2e;
+}
+.memories button svg {
+  flex: none;
+  color: #f9bc5f;
+}
+.memories button svg:last-child {
+  margin-left: auto;
+}

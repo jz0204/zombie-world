@@ -90,13 +90,14 @@ const a = new T.Quaternion(),
 
 // Reach in the torso's coordinates so the elbow can fold away from the
 // jacket and the grip stays aligned when the spine leans or rotates.
-function reach(upper: T.Mesh, fore: T.Mesh, hand: T.Vector3, amount: number) {
+export function reach(upper: T.Mesh, fore: T.Mesh, hand: T.Vector3, amount: number) {
   const axis = v.subVectors(hand, upper.position)
   const shoulder = 0.374,
     wrist = 0.421
   const distance = clamp(axis.length(), 0.09, shoulder + wrist - 0.002)
   axis.normalize()
-  pole.set(1, -0.92, 0.45)
+  // Mirror the elbow guide about the sternum for two-handed actions.
+  pole.set(Math.sign(upper.position.x), -0.92, -0.34)
   pole.addScaledVector(axis, -axis.dot(pole)).normalize()
   const along = (distance * distance + shoulder * shoulder - wrist * wrist) / (2 * distance)
   bend

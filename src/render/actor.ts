@@ -2,7 +2,8 @@ import * as T from 'three'
 import { type Activity, animateHand, handheld } from './gestures'
 import { Geo, type V } from './geometry'
 import { KEEPER, keeperHead, keeperTorso } from './keeper'
-import { irises, eyelids, expression } from './expression'
+import { idleMotion, kneelingFoot, placeHands, mix, ease, type Motion } from './motion'
+import { irises, eyelids, expression, lipShape } from './expression'
 import { faceModel } from './faces'
 import { armParts, bedroll, legParts, outfit, radio, torso, travelRod } from './wardrobe'
 import { footstep, hipLimit, solveLeg, shinLength, thighLength } from './gait'
@@ -25,6 +26,10 @@ export type Pose = {
   bleed?: number
   light?: boolean
   action?: Activity
+  motion?: Motion
+  rain?: boolean
+  windup?: number
+  focus?: number
   nod?: number
   running?: boolean
   chase?: number
@@ -82,6 +87,7 @@ export class Actor {
   root = new T.Group()
   private body: T.Mesh
   private head: T.Mesh
+  private mouth?: T.Mesh
   private eyes?: { pupils: T.Mesh; lids: T.Mesh }
   private hips = new T.Group()
   private legs: T.Mesh[] = []
@@ -98,6 +104,11 @@ export class Actor {
   private run = 0
   private crouch = 0
   private aggression = 0
+  private attention = 0
+  private yawLag = 0
+  private previousYaw?: number
+  private acceleration = 0
+  private speed = 0
   private turn = 0
   private direction = 1
   private last?: number
@@ -126,6 +137,7 @@ export class Actor {
         pupils: join(this.head, irises(rig.skinId === KEEPER), 0, 0, 0),
         lids: join(this.head, eyelids(rig.skinId === KEEPER, 0), 0, 0, 0),
       }
+    if (rig.gear) this.mouth = join(this.head, lipShape(), 0, 0.057, 0.161)
     for (const [i, limb] of rig.limbs.entries()) {
       const s = i * 2 - 1
       const leg = join(this.hips, limb.thigh, s * 0.113, 0, 0)
@@ -177,6 +189,13 @@ export class Actor {
     }
     this.turn += (heading - this.turn) * delta
     this.direction += (direction - this.direction) * delta
+    const pivot = angleDelta(p.yaw - (this.previousYaw ?? p.yaw))
+    this.previousYaw = p.yaw
+    this.yawLag = clamp(this.yawLag * (1 - delta * 0.67) + pivot, -0.75, 0.75)
+    const speed = p.walk * (0.66 + this.run * 0.34)
+    this.acceleration = clamp(this.acceleration * (1 - delta * 0.45) + (speed - this.speed), -1, 1)
+    this.speed = speed
+    this.attention += (clamp(p.focus ?? 0, -0.87, 0.87) - this.attention) * delta * 0.62
     this.previousX = p.x
     this.previousZ = p.z
     this.run += (Number(!!p.running) - this.run) * delta
@@ -196,32 +215,74 @@ export class Actor {
     const fatigue = this.tired * (1 - crouch * 0.65) * (1 - walk * 0.61)
     const breath = Math.sin(p.time * (hero ? 2.35 : 2.95) + this.breathing)
     const ache = this.strain * (1 - p.down) * (1 - clamp(p.swing * 8))
+    const rest =
+      (1 - walk) * (1 - p.down) * (1 - fatigue) * (1 - ache) * (p.action || p.swing || p.hurt ? 0 : 1)
+    const m =
+      p.motion ?? (this.gear && rest > 0.01 ? idleMotion(p.time, rest, !!p.rain, !!p.bag?.pack) : undefined)
+    const kneel = m?.kneel ?? 0
+    const stagger = Math.sin(Math.PI * p.hurt) * (1 - p.down)
+    const brace = hero ? 0 : (p.windup ?? 0)
     const hit = Math.sin(Math.PI * p.swing)
-    const sway = hero ? 0 : lurch[id] + 0.049 * Math.sin(p.time * 1.7)
+    const braking = this.acceleration * (hero ? 0.132 : 0.054)
+    const phase = !hero ? id * 0.96 + p.time * 1.72 : 0
+    const sway = hero ? 0 : lurch[id] + 0.065 * Math.sin(phase) + 0.073 * wave
     const lean = hero
       ? 0.076 + crouch * 0.482 + walk * 0.065 + run * 0.165 + fatigue * 0.241 + ache * 0.128
       : hunch[id] + breath * 0.043 + walk * 0.078
     const feet = [-1, 1].map((side) => footstep(p.stride, walk, run, crouch, !hero, side, this.direction))
+    if (kneel) feet.forEach((step, i) => kneelingFoot(step, i * 2 - 1, kneel))
+    // Shorter recovery on the injured leg, with the weight carried across
+    // onto its opposite number. Displacement still comes from the simulation.
+    const limp = ache * walk * (0.5 + 0.5 * Math.sin(p.stride + 0.61))
+    feet[0].lift *= 1 - 0.61 * ache
     const bob = (0.029 + 0.049 * run) * Math.sin(p.stride * 2 - 1.43) * walk
     const height = Math.min(
-      1.106 -
-        0.277 * crouch +
-        (hero ? 0.034 * (1 - walk) * (1 - crouch) : -0.047 - 0.043 * wave) +
-        bob +
-        (0.005 + 0.013 * fatigue) * breath -
-        fatigue * 0.053,
+      mix(
+        1.106 -
+          0.277 * crouch +
+          (hero ? 0.034 * (1 - walk) * (1 - crouch) : -0.047 - 0.043 * wave) +
+          bob +
+          (0.005 + 0.013 * fatigue) * breath -
+          fatigue * 0.053 -
+          0.074 * limp -
+          0.051 * stagger -
+          0.052 * brace -
+          Math.abs(braking) * 0.21,
+        0.627 + 0.004 * breath,
+        kneel,
+      ),
       hipLimit(feet[0]),
       hipLimit(feet[1]),
     )
-    root.position.set(p.x, 0.024 + p.down * 0.308, p.z)
-    root.rotation.set(-p.down * 1.561 - p.hurt * 0.052, p.yaw, p.down * 0.182, 'YXZ')
+    const fall = ease(0, 0.94, p.down)
+    const sideFall = !hero && id % 2 === 1 ? -1 : 1
+    root.position.set(p.x, 0.024 + fall * 0.308, p.z)
+    root.rotation.set(
+      -fall * 1.561 - p.hurt * 0.052,
+      p.yaw + 0.18 * fall * sideFall,
+      fall * 0.182 * sideFall,
+      'YXZ',
+    )
     this.hips.position.set(0.024 * wave, height, 0)
-    this.hips.rotation.y = this.turn - 0.04 * wave
+    this.hips.rotation.y = this.turn - 0.04 * wave - 0.67 * this.yawLag
     body.position.set(0.024 * wave, height, -0.03 * crouch - 0.024 * run)
     body.rotation.set(
-      lean + 0.18 * hit - 0.16 * p.hurt + breath * (0.013 + 0.035 * fatigue),
-      gait * 0.133 + this.turn * 0.26 + (hero ? 0.62 : 0) * hit,
-      sway - 0.037 * wave + ache * 0.116,
+      lean +
+        0.18 * hit -
+        0.16 * p.hurt +
+        breath * (0.013 + 0.035 * fatigue) +
+        braking +
+        (m?.bend ?? 0) +
+        0.105 * limp -
+        0.12 * brace -
+        0.08 * stagger,
+      gait * 0.133 +
+        this.turn * 0.26 +
+        (hero ? 0.62 : 0) * hit +
+        (m?.twist ?? 0) -
+        this.yawLag * 0.28 +
+        (0.23 * stagger - 0.26 * brace) * (id % 2 ? 1 : -1),
+      sway - 0.037 * wave + ache * 0.116 - 0.122 * limp + (m?.lean ?? 0) - this.yawLag * walk * 0.19,
       'YXZ',
     )
     head.rotation.set(
@@ -229,20 +290,34 @@ export class Actor {
       -body.rotation.y * 0.73 + 0.044 * Math.sin(p.time * 1.49),
       hero ? 0 : sway * 0.83,
     )
+    head.rotation.x += (m?.pitch ?? 0) - braking * 0.57 - 0.17 * stagger
+    head.rotation.y += (m?.look ?? 0) + 0.27 * this.yawLag + this.attention * (1 - walk * 0.54)
+    head.rotation.z += (m?.tilt ?? 0) + 0.115 * stagger
+    if (!hero) {
+      head.rotation.z += 0.105 * Math.sin(phase * 0.81)
+      head.rotation.y += (1 - this.aggression) * 0.267 * Math.sin(phase * 0.51)
+      head.rotation.x += 0.067 * Math.cos(phase * 1.23) - brace * 0.127
+    }
+    if (this.mouth) {
+      const open = Math.max(m?.speak ?? 0, fatigue * (0.21 + 0.135 * breath))
+      this.mouth.visible = open > 0.026
+      this.mouth.scale.y = open
+      this.mouth.position.y = 0.06 - open * 0.004
+    }
     if (this.eyes) {
       const keeper = id === KEEPER
       const { closed, gaze } = expression(
         p.time,
         keeper,
-        Math.max(p.hurt * 0.94, p.down, ache * 0.18 + fatigue * 0.22),
+        Math.max(p.hurt * 0.94, p.down, ache * 0.18 + fatigue * 0.22, m?.blink ?? 0),
       )
-      const still = (1 - walk) * (1 - p.down) * (p.action ? 0 : 1)
+      const still = (1 - walk) * (1 - p.down) * (p.action || p.motion ? 0 : 1)
       head.rotation.x += 0.127 * (p.nod ?? 0)
       head.rotation.y += 0.094 * still * Math.sin(p.time * 0.85 - 0.128)
       head.rotation.z += still * (keeper ? 0.037 : 0.021) * Math.sin(p.time * 1.14)
       this.eyes.lids.geometry = eyelids(keeper, closed)
       this.eyes.pupils.visible = closed < 8
-      this.eyes.pupils.position.x = gaze * 0.0048 * still
+      this.eyes.pupils.position.x = clamp(gaze * still + (m?.gaze ?? 0), -1, 1) * 0.0055
     }
     this.mat.emissive.setRGB(p.hurt * 0.79, p.hurt * 0.19, p.hurt * 0.09)
     for (let i = 0; i < 2; i++) {
@@ -268,9 +343,17 @@ export class Actor {
       } else {
         const reach = this.aggression
         this.arms[i].rotation.set(
-          -0.61 - 0.77 * reach + step * 0.319 - s * (0.19 + 0.034 * id) + 0.154 * breath - hit * 0.73,
+          -0.61 -
+            0.77 * reach +
+            step * 0.319 -
+            s * (0.19 + 0.034 * id) +
+            0.154 * breath -
+            hit * 0.73 +
+            brace * (0.53 + s * 0.16) +
+            0.116 * Math.cos(phase + s) +
+            0.36 * stagger,
           s * 0.128,
-          s * (0.237 + 0.093 * breath + 0.1 * wave),
+          s * (0.237 + 0.093 * breath + 0.1 * wave + 0.26 * brace + 0.34 * stagger),
         )
         this.forearms[i].rotation.set(-0.407 - 0.134 * s - hit * 0.231, -s * 0.06, s * 0.085)
       }
@@ -289,10 +372,11 @@ export class Actor {
       lamp.rotation.set(0.09 - lean, -0.032, 0)
       const activity = p.down || p.swing ? undefined : p.action
       animateHand(this.arms[1], this.forearms[1], head, prop, activity, ache)
+      if (m && !activity && !p.down) placeHands(m, body, this.arms, this.forearms)
       this.gear.pack.visible = !!p.bag?.pack
       this.gear.rod.visible = !!p.bag?.rod
       this.gear.radio.visible = !!p.bag?.radio
-      this.gear.tool.visible = !!p.armed && !p.down
+      this.gear.tool.visible = !!p.armed && !p.down && !m?.right
       this.gear.tool.rotation.set(0.347 + hit * 0.49, -0.74 + hit * 0.86, -0.54)
     }
   }

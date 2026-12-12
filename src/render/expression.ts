@@ -20,6 +20,20 @@ export function expression(time: number, keeper: boolean, wince = 0) {
   return { closed: Math.round(amount * 8), gaze }
 }
 
+// A separate lip aperture sits between the sculpted moustache and beard.
+// Scaling its height gives a continuous jaw beat without deforming the eyes.
+let lip: BufferGeometry | undefined
+export function lipShape() {
+  if (!lip) {
+    const g = new Form()
+    g.ellipsoid(0, 0, 0, 0.029, 0.0105, 0.004, 0x321918, 12)
+    g.ellipsoid(0, 0.004, 0.001, 0.021, 0.0024, 0.003, 0xd8b796, 10)
+    g.ellipsoid(0, -0.009, 0.0005, 0.024, 0.0026, 0.003, 0x9d5943, 10)
+    lip = g.geometry()
+  }
+  return lip
+}
+
 const pupils = new Map<boolean, BufferGeometry>()
 export function irises(keeper: boolean) {
   let mesh = pupils.get(keeper)

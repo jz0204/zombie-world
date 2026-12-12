@@ -10,6 +10,7 @@ import { View } from './render/view'
 import { Hud, $ } from './ui/hud'
 import { Panels, type Page } from './ui/panels'
 import { Effects } from './ui/effects'
+import { unlocked } from './game/story'
 import { StoryPlayer } from './ui/story'
 
 initLanguage()
@@ -38,6 +39,12 @@ const story = new StoryPlayer(
   },
   toggleSound,
   toggleLanguage,
+  () => game.state,
+  (answer) => {
+    if (!game.state.won) return
+    game.state.reply = answer
+    save()
+  },
 )
 const input = new Input(view, game, {
   gesture: () => audio.start(),
@@ -121,6 +128,11 @@ function command(raw: string) {
     case 'sound':
       toggleSound()
       break
+    case 'memory': {
+      const chapter = unlocked(game.state).find((name) => name === arg)
+      if (chapter && prev === 'journal') story.show(chapter, true)
+      break
+    }
     case 'prologue':
       story.show('prologue', true)
       break
@@ -157,6 +169,10 @@ function command(raw: string) {
 function events() {
   for (const e of game.events.splice(0)) {
     switch (e.type) {
+      case 'scene':
+        input.clear()
+        story.show(e.chapter)
+        break
       case 'notice':
         hud.notice(e.text, e.negative, e.icon)
         break

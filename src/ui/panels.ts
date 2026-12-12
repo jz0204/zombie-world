@@ -9,7 +9,8 @@ import { isTrade } from '../game/keeper'
 import { keeperPanel, KeeperPortrait, lakeEntry } from './keeper'
 import { dishes, isDish } from '../game/outdoors'
 import { Fishing, fieldGuide, kitchen, trackResource } from './outdoors'
-import { clues, deliveries, foundClues, mailCount, summary } from '../game/story'
+import { chapters } from '../game/screenplay'
+import { clues, deliveries, foundClues, mailCount, summary, unlocked } from '../game/story'
 import { START, MAX_AXE, timeText } from '../game/state'
 import { type Game } from '../game/simulation'
 import { district, type Site } from '../game/world'
@@ -239,6 +240,11 @@ export class Panels {
     const { state, bag } = this.g
     const found = foundClues(bag)
     const mail = deliveries(state).filter((letter) => letter.collected)
+    const clips = unlocked(state).filter((name) => name !== 'prologue' && name !== 'ending')
+    const movies = clips.length
+      ? `<h3>${tr('沿途回忆')}</h3>
+      <div class="memories">${clips.map((name) => `<button data-action="memory:${name}">${icon('film', 17)}${tr(chapters[name][0].place)}${icon('play', 14)}</button>`).join('')}</div>`
+      : ''
     const cards = clues
       .map(({ item, place, title, text }) =>
         bag[item]
@@ -272,7 +278,7 @@ export class Panels {
         )}</div><div class="line journal-links">${action('prologue', tr('重温序章'), 'film')}${state.won ? action('ending', tr('重温终章'), 'film') : ''}${action('map', tr('查看地图'), 'map', 'primary')}</div>${fieldGuide(this.g)}${farmList(this.g)}${mailbox}</section>
       <aside>
       ${dogCard(this.g)}${lakeEntry(this.g)}<h3>${tr('沿途线索')}<small>${found.length} / ${clues.length}</small></h3>
-      <div class="archive">${cards}</div>
+      <div class="archive">${cards}</div>${movies}
       <h3>${tr('生存记录')}</h3><div class="log">${state.history.map((i) => '<p>' + message(i) + '</p>').join('') || `<p>${tr('第 1 天  16:20   抵达松溪镇')}</p>`}</div>
       <details class="survival-tips"><summary>${tr('生存贴士')}${icon('hide', 16)}</summary><p>${tr('木料堆和碎布可用来制作营火。在室外放置后，可以烹饪或休息 8 小时。')}</p><p>${tr('在住宅门口互动，可用木材和零件加固入口。在背包中存放的物品会留在原地。')}</p><p>${tr('放大地图寻找水井，可以打水。')}</p></details></aside></div>${this.stats()}`
   }

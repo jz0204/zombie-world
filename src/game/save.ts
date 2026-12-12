@@ -1,3 +1,4 @@
+import { isReply } from './story'
 import { validFarms } from './camp'
 import { initialOutdoors, validOutdoors } from './outdoors'
 import { legacyTraining, validTraining } from './skills'
@@ -88,6 +89,7 @@ export function decodeRun(raw: string, world: World): Run | undefined {
     // An untouched old save at the spawn point still gets the new opening.
     if (typeof s.prologueSeen !== 'boolean')
       s.prologueSeen = !!s.started || s.elapsed > 0 || p.hp <= 0 || !!s.won || s.looted > 0
+    if (!s.won || !isReply(s.reply)) delete s.reply
     return s
   } catch {
     return undefined

@@ -270,6 +270,45 @@ export const english: Readonly<Record<string, string>> = {
   '等店再开起来，我想把门铃拆了。听你敲门就好。——小满':
     'When we reopen the store, I’ll take the bell off the door. I just want to hear you knock. — Xiaoman',
   // Story
+  '松溪镇　·　旧街': 'Pinefall · Main Street',
+  '离家那天，我跟小满吵了一架，摔门就走了。': 'The day I left, I slammed the door after a fight with Xiaoman.',
+  '走到车站才摸到，她把家门钥匙塞进了我兜里。':
+    'At the station I found our house key. She’d slipped it into my pocket.',
+  '便利店　·　绿箱子': 'Market · The green crate',
+  '“小满，听得见吗？我回来了。那天……”': '“Xiaoman? Can you hear me? I’m home. About that day…”',
+  '只剩沙沙声。那句对不起，我还是没说完。': 'Just static. I still couldn’t get the words “I’m sorry” out.',
+  '汽修厂　·　周叔的工单': 'Garage · Uncle Zhou’s work order',
+  '电池旁边摆着三只碗。第三只缺了个口，是我的。': 'Three bowls by the battery. The third had a chip. Mine.',
+  '工单背面有一行小字。“周叔，他会回来吃饭的。”': 'A note on the back. “Uncle Zhou, he’ll be home for dinner.”',
+  '西区诊所　·　末班船': 'West Clinic · The last ferry',
+  '撤离名单快翻完了，我才看见那两个点，一条长线。':
+    'Near the end of the passenger list I spotted two dots and a dash.',
+  '“随船照护，小满。” 我用手指把她的名字描了一遍。':
+    '“Medic on board, Xiaoman.” I traced her name with my finger.',
+  '街心长椅　·　麦穗': 'Park bench · Barley',
+  '它吃完也没走，只拿鼻尖顶了顶我的手。': 'When he’d finished eating, he nudged my hand with his nose.',
+  '“行。咱俩一起回家。”': '“All right. Let’s go home together.”',
+  '北岭广播站　·　通电': 'North Ridge · Power on',
+  '指针动了。山下的嘶吼声也近了。': 'The needle jumped. The howls were getting closer.',
+  '再守一分钟。小满，别换台。': 'One more minute. Stay on this channel, Xiaoman.',
+  '北岭　·　家门钥匙': 'North Ridge · The house key',
+  '“没忘。我在等你给我开门。”': '“I’ve got my key. I’m waiting for you to let me in.”',
+  '“那你得再敲一遍。刚才那三下，算我先敲的。”': '“Then knock again. Those first three were mine.”',
+  '“小满，那天是我不对。我一直想跟你说，对不起。”':
+    '“I was wrong that day, Xiaoman. I’ve been meaning to say I’m sorry.”',
+  '“哥，我听见了。下次别摔门，门轴都松了。”':
+    '“I hear you. Go easy on the door next time. The hinges are loose.”',
+  等你开门: 'Wait for her',
+  说声对不起: 'Say sorry',
+  '哥，等我回来，你可得站在门外等着。不许用钥匙，我想再给你开一次门。——小满':
+    'Wait outside when I get home. No using your key. I want to open that door for you one more time. — Xiaoman',
+  '哥，那天我也摔了门。咱俩扯平了。等我回来，陪我把门轴修好吧。——小满':
+    'I slammed the door that day too. We’re even. Help me fix the hinges when I get back. — Xiaoman',
+  跳过片段: 'Skip',
+  重温片段: 'Replay scene',
+  沿途回忆: 'Memories',
+  暂停演出: 'Pause',
+  继续演出: 'Play',
   '浏览器无法保存进度，请允许本地存储': 'Can’t save. Allow local storage in your browser.',
   '进度已恢复，移动或攻击继续生存': 'Save restored. Move or attack to resume.',
   '松溪镇失联的第三十天，我回到了镇口。': 'Thirty days after Pinefall went silent, I came home.',

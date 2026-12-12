@@ -1,0 +1,145 @@
+import type { Chapter, Reply } from './story'
+
+export type SetName = 'arrival' | 'receiver' | 'garage' | 'clinic' | 'barley' | 'signal' | 'ridge'
+export type Shot = SetName | 'valley' | 'radio' | 'home' | 'market' | 'key' | 'reply'
+export type Scene = {
+  image: Shot
+  place: string
+  lines: readonly [string, string]
+  seconds: number
+  beat: number
+}
+
+export const chapters = {
+  prologue: [
+    {
+      image: 'valley',
+      place: '松溪镇',
+      lines: ['松溪镇失联的第三十天，我回到了镇口。', '沉默了一路的收音机，忽然响了。'],
+      seconds: 0,
+      beat: 0,
+    },
+    {
+      image: 'radio',
+      place: '车载电台　·　88.6 MHz',
+      lines: ['两短，一长。', '隔了几秒，又是两短一长。'],
+      seconds: 5.8,
+      beat: 2.95,
+    },
+    {
+      image: 'home',
+      place: '二十年前　·　家门口',
+      lines: ['小时候，我放学回来总这样敲门。', '妹妹小满非得在门里也敲一遍，才肯放我进去。'],
+      seconds: 7.1,
+      beat: 2.45,
+    },
+    {
+      image: 'market',
+      place: '小满　·　循环广播',
+      lines: ['“哥，我在咱家便利店门口给你留了部对讲机。', '还是那个绿箱子。你要是回来了，叫我一声。”'],
+      seconds: 7.8,
+      beat: 3.55,
+    },
+    {
+      image: 'arrival',
+      place: '松溪镇　·　旧街',
+      lines: ['离家那天，我跟小满吵了一架，摔门就走了。', '走到车站才摸到，她把家门钥匙塞进了我兜里。'],
+      seconds: 8.3,
+      beat: 3.72,
+    },
+  ],
+  receiver: [
+    {
+      image: 'receiver',
+      place: '便利店　·　绿箱子',
+      lines: ['“小满，听得见吗？我回来了。那天……”', '只剩沙沙声。那句对不起，我还是没说完。'],
+      seconds: 8.2,
+      beat: 4.72,
+    },
+  ],
+  garage: [
+    {
+      image: 'garage',
+      place: '汽修厂　·　周叔的工单',
+      lines: ['电池旁边摆着三只碗。第三只缺了个口，是我的。', '工单背面有一行小字。“周叔，他会回来吃饭的。”'],
+      seconds: 9,
+      beat: 4.12,
+    },
+  ],
+  clinic: [
+    {
+      image: 'clinic',
+      place: '西区诊所　·　末班船',
+      lines: [
+        '撤离名单快翻完了，我才看见那两个点，一条长线。',
+        '“随船照护，小满。” 我用手指把她的名字描了一遍。',
+      ],
+      seconds: 9.1,
+      beat: 4.05,
+    },
+  ],
+  barley: [
+    {
+      image: 'barley',
+      place: '街心长椅　·　麦穗',
+      lines: ['它吃完也没走，只拿鼻尖顶了顶我的手。', '“行。咱俩一起回家。”'],
+      seconds: 6.9,
+      beat: 3.57,
+    },
+  ],
+  signal: [
+    {
+      image: 'signal',
+      place: '北岭广播站　·　通电',
+      lines: ['指针动了。山下的嘶吼声也近了。', '再守一分钟。小满，别换台。'],
+      seconds: 6.7,
+      beat: 3.08,
+    },
+  ],
+  ending: [
+    {
+      image: 'key',
+      place: '北岭广播站　·　信道接通',
+      lines: ['电台那头只有风声。', '我把手放上电键。该敲门了。'],
+      seconds: 0,
+      beat: 0,
+    },
+    {
+      image: 'reply',
+      place: '小满　·　海峡对岸',
+      lines: ['听筒里也响起两短一长。然后，她笑了。', '“哥，你怎么又忘带钥匙了？”'],
+      seconds: 0,
+      beat: 1.6,
+    },
+    {
+      image: 'ridge',
+      place: '北岭　·　家门钥匙',
+      lines: ['“没忘。我在等你给我开门。”', '“那你得再敲一遍。刚才那三下，算我先敲的。”'],
+      seconds: 8.4,
+      beat: 3.7,
+    },
+  ],
+} as const satisfies Record<Chapter, readonly Scene[]>
+
+export const replyChoices: Record<Reply, string> = {
+  door: '等你开门',
+  sorry: '说声对不起',
+}
+
+export function dialogue(scene: Scene, reply?: Reply): Scene['lines'] {
+  if (scene.image === 'ridge' && reply === 'sorry')
+    return ['“小满，那天是我不对。我一直想跟你说，对不起。”', '“哥，我听见了。下次别摔门，门轴都松了。”']
+  return scene.lines
+}
+
+export function isSet(image: Shot): image is SetName {
+  return (
+    image === 'arrival' ||
+    image === 'ridge' ||
+    image === 'receiver' ||
+    image === 'garage' ||
+    image === 'clinic' ||
+    image === 'signal' ||
+    image === 'barley'
+  )
+}

@@ -348,7 +348,7 @@ export class Collie {
   dispose() {
     this.mat.dispose()
   }
-  pose(d: Dog, time: number, dt: number, still = false) {
+  pose(d: Dog, time: number, dt: number, still = false, affection = 0) {
     const { walk, stride } = d
     const waiting = d.mode === 'stay' || d.mode === 'stray'
     const want = waiting ? 1 : 0
@@ -370,15 +370,20 @@ export class Collie {
       0.586 + 0.097 * sniff - 0.13 * sit,
     )
     this.head.rotation.set(
-      sniff + 0.031 * breath - 0.069 * sit,
+      sniff + 0.031 * breath - 0.069 * sit - affection * (0.187 + 0.08 * Math.sin(time * 8.74)),
       0.127 * Math.sin(time * 1.96) + 0.075 * walk * Math.sin(stride),
-      -0.068 * breath - 0.103 * sit,
+      -0.068 * breath - 0.103 * sit + 0.313 * affection,
     )
-    this.ears[0].rotation.x = 0.14 + 0.063 * Math.sin(time * 4)
+    this.ears[0].rotation.x = 0.14 + 0.063 * Math.sin(time * 4) - affection * 0.54
     this.ears[1].rotation.x = -0.11 + 0.42 * Math.max(0, Math.cos(time * 2.71)) ** 16
     const wag = Math.sin(time * (d.mode === 'stray' ? 4.9 : 8.42))
     this.tail.position.set(0, low + 0.066, -0.464)
-    this.tail.rotation.set(1.04 + 0.31 * walk - 0.115 * sit, 0.29 + 0.353 * wag + 0.38 * sit, 0.14, 'YXZ')
+    this.tail.rotation.set(
+      1.04 + 0.31 * walk - 0.115 * sit,
+      0.29 + (0.353 + 0.336 * affection) * wag + 0.38 * sit,
+      0.14,
+      'YXZ',
+    )
     this.tip.rotation.x = 0.45 + 0.17 * Math.cos(time * 4.21) + sit * 0.39
     this.tip.rotation.y = wag * 0.39 + 0.21 * sit
     for (const l of this.limbs) {

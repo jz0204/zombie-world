@@ -49,6 +49,7 @@ enum Pass {
   Cast,
   Dynamic,
   Portrait,
+  Film,
 }
 const matrix = new T.Matrix4(),
   localSun = new T.Vector3(),
@@ -237,6 +238,62 @@ export class Raster {
       if (m instanceof T.Mesh) this.raster(m, project, dest, Pass.Portrait)
     })
   }
+  // The same geometry and software path power the in-game close-ups on
+  // every device. Use a tighter shadow map here so a visor shades the eyes
+  // and hands cast shadows onto the page instead of floating above it.
+  private detail?: Layer
+  private warmth = 0
+  film(root: T.Group, dest: Layer, project: T.Matrix4, height: number, warmth: number) {
+    this.warmth = warmth
+    this.direction.set(-0.98, 0.827, 0.581).normalize()
+    dest.col.fill(0)
+    dest.z.fill(-Infinity)
+    root.updateMatrixWorld()
+    const size = 768
+    const shadow = (this.detail ??= {
+      w: size,
+      h: size,
+      z: new Float32Array(size * size),
+      col: new Uint32Array(),
+      shade: new Uint32Array(),
+    })
+    shadow.z.fill(-Infinity)
+    const right = new T.Vector3().crossVectors(new T.Vector3(0, 1, 0), this.direction).normalize()
+    const up = new T.Vector3().crossVectors(this.direction, right).normalize()
+    const light = new T.Matrix4()
+      .makeTranslation(size / 2, size / 2, 0)
+      .multiply(new T.Matrix4().makeScale(size / 3.68, -size / 3.68, 1))
+      .multiply(new T.Matrix4().makeBasis(right, up, this.direction).transpose())
+      .multiply(new T.Matrix4().makeTranslation(0, -height, 0))
+    root.traverseVisible((m) => {
+      if (m instanceof T.Mesh) {
+        if (m.castShadow) this.raster(m, light, shadow, Pass.Light)
+        this.raster(m, project, dest, Pass.Film)
+      }
+    })
+    const c = light.multiply(project.clone().invert()).elements
+    const z = dest.z,
+      map = shadow.z
+    for (let y = 0, k = 0; y < dest.h; y++) {
+      let u = c[4] * y + c[12],
+        v = c[5] * y + c[13],
+        d = c[6] * y + c[14]
+      for (let x = 0; x < dest.w; x++, k++, u += c[0], v += c[1], d += c[2]) {
+        if (z[k] === -Infinity) continue
+        const a = u + z[k] * c[8],
+          b = v + z[k] * c[9]
+        if (a < 0 || b < 0 || a >= size - 1 || b >= size - 1) continue
+        const i = a | 0,
+          j = b | 0,
+          l = j * size + i,
+          depth = d + z[k] * c[10] + 0.016
+        const top = +(map[l] > depth) * (1 - a + i) + +(map[l + 1] > depth) * (a - i)
+        const bot = +(map[l + size] > depth) * (1 - a + i) + +(map[l + size + 1] > depth) * (a - i)
+        const amount = top * (1 - b + j) + bot * (b - j)
+        if (amount > 0) dest.col[k] = mul(dest.col[k], 1 - 0.39 * amount, 1 - 0.329 * amount, 1 - 0.18 * amount)
+      }
+    }
+  }
   private raster(mesh: T.Mesh, projection: T.Matrix4, dest: Layer, pass: Pass) {
     const m = matrix.multiplyMatrices(projection, mesh.matrixWorld).elements
     const geo = mesh.geometry
@@ -279,7 +336,8 @@ export class Raster {
     const u0 = (mesh.matrixWorld.elements[12] - original.x) * sc + SHADOW / 2,
       v0 = (mesh.matrixWorld.elements[14] - original.z) * sc + SHADOW / 2
     const dark = dynamic && sm[Math.floor(u0) + Math.floor(v0) * SHADOW] > e[13] + 0.06
-    const portrait = pass === Pass.Portrait
+    const film = pass === Pass.Film
+    const portrait = pass === Pass.Portrait || film
     const smooth = (dynamic || portrait) && geo.userData.smooth
     // Interpolate lighting across wide triangles of organic surfaces. Tiny
     // triangles still take the cheaper per-face path used for scenery.
@@ -291,6 +349,18 @@ export class Raster {
       const sky = 0.5 + 0.5 * (x * localSky.x + y * localSky.y + z * localSky.z)
       const rim = portrait ? Math.pow(1 - Math.min(1, Math.abs(x * e[2] + y * e[6] + z * e[10])), 3) * 0.13 : 0
       const rgb = mat.emissive
+      if (film) {
+        const warm = this.warmth
+        // A soft cool fill and a warm grazing light for the silhouette.
+        const edge = rim * Math.max(0, 0.8 - 0.55 * (x * e[0] + y * e[4] + z * e[8]))
+        return pack(
+          encode(colors[index] * (0.145 + 0.139 * sky + lum * (1.07 + warm * 0.64)) + rgb.r + edge * 1.5),
+          encode(
+            colors[index + 1] * (0.177 + 0.187 * sky + lum * (1.092 + warm * 0.026)) + rgb.g + edge * 0.819,
+          ),
+          encode(colors[index + 2] * (0.225 + 0.26 * sky + lum * (0.97 - warm * 0.562)) + rgb.b + edge * 0.318),
+        )
+      }
       return pack(
         encode(colors[index] * (0.39 + 0.089 * sky + 0.957 * lum) + rgb.r + rim),
         encode(colors[index + 1] * (0.415 + 0.141 * sky + 0.767 * lum) + rgb.g + rim * 0.58),
@@ -369,6 +439,11 @@ export class Raster {
         sr = ar + direct * 0.957
         sg = ag + direct * 0.767
         sb = ab + direct * 0.488
+        if (film) {
+          sr = 0.125 + 0.142 * y + direct * (1.1 + this.warmth * 0.65)
+          sg = 0.167 + 0.172 * y + direct * 1.089
+          sb = 0.219 + 0.264 * y + direct * (0.953 - this.warmth * 0.59)
+        }
         const mr = mat.emissive?.r || 0,
           mg = mat.emissive?.g || 0,
           mb = mat.emissive?.b || 0

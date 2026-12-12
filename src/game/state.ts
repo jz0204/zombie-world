@@ -1,3 +1,4 @@
+import type { Interlude, Reply } from './story'
 import type { Farms } from './camp'
 import { initialDog, type Dog } from './companion'
 import { initialKeeper, type KeeperState } from './keeper'
@@ -42,6 +43,7 @@ export type Controls = { x: number; z: number; sprint: boolean; swing: boolean; 
 export const idle: Controls = { x: 0, z: 0, sprint: false, swing: false, auto: false }
 export type Gesture = 'drink' | 'eat' | 'bandage'
 export type Event =
+  | { type: 'scene'; chapter: Interlude }
   | { type: 'consume'; name: Gesture }
   | { type: 'notice'; text: string; negative?: boolean; icon?: number }
   | { type: 'sound'; name: Sound; pan?: number }
@@ -77,6 +79,7 @@ export type Objective = {
 export type Run = {
   version: 1
   prologueSeen: boolean
+  reply?: Reply
   player: Player
   training: Training
   outdoors: Outdoors

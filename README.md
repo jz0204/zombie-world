@@ -10,6 +10,8 @@
 
 Select **English** on the title screen or press **Esc** and choose **English** in the pause menu. Your browser remembers the setting. Switching languages keeps your current save.
 
+Press **J** to replay unlocked scenes under **Memories**. **P** pauses a timed scene and **Esc** skips it. The world stops during the film. Your first playthrough’s reply changes the first letter. Replays let you try both replies without changing your save.
+
 在标题画面右上角或暂停菜单中选择 **English**，选择 **中文** 即可切回。语言偏好单独保存在当前浏览器，切换时保留生存进度。离线版也内置两种语言。
 
 ## 开始游戏
@@ -84,7 +86,8 @@ Select **English** on the title screen or press **Esc** and choose **English** i
 
 - **序章《两短一长》**　松溪镇失联一个月后，一段熟悉的信号带你回到便利店。已有存档可以从上面的序章链接进入，播放结束后仍在原来的位置。
 - **沿途线索**　搜寻便利店、汽修厂和西区诊所的任务箱，拿取对应物品会把便笺收入生存日志。可以自由决定搜寻顺序。旧存档根据已有物品补齐线索。
-- **终章《回音》**　坚守北岭广播站 60 秒后自动存档。用 **1** 发短音、**2** 发长音，或点击画面上的按键。可以反复尝试，也可以直接跳过。通关后可在生存日志重温终章。
+- **沿途回忆**　第一次拿到对讲机、蓄电池、保险丝，和麦穗结伴，以及启动广播时，都会播放短片。镜头里的外套和随身物品来自本局装备。按 **J** 在「沿途回忆」里单独重看，旧档会依据进度自动解锁。播放期间生存时间和守塔倒计时都暂停。单独拿走线索时，播完仍可继续搜箱。
+- **终章《回音》**　坚守北岭广播站 60 秒后自动存档。用 **1** 发短音、**2** 发长音，或点击画面上的按键。可以反复尝试，也可以直接跳过。收到回应后，选择 **等你开门** 或 **说声对不起**，小满的回答和第一封来信会随之改变。跳过选择时保留原来的信。通关后可在生存日志重温终章，试另一句对白不会改写已经存下的选择。
 - **随箱来信**　继续生存时，前六个空投箱各有一封信。拿取箱里的任一物品即可收藏，按 **J** 或点击左上角的目标，在“小满的来信”中按编号翻阅。
 
 ## 操作

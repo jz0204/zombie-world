@@ -1,3 +1,4 @@
+import type { Shot } from './game/screenplay'
 import type { Sound } from './game/state'
 import { knock, type Pulse } from './game/story'
 import { soundPref } from './game/save'
@@ -116,18 +117,29 @@ export class AudioEngine {
     this.tone(hz, hz, length, 0.085, 'sine', delay, 0, this.score, true)
     this.tone(3300, 170, 0.08, 0.093, 'noise', delay, -0.12, this.score)
   }
-  cue(scene: 'valley' | 'radio' | 'home' | 'market' | 'key' | 'reply') {
+  cue(scene: Shot, elapsed = 0) {
     this.stopScore()
     if (!this.ctx || this.muted) return
     const out = (this.score = this.ctx.createGain())
     out.connect(this.bus!)
-    const note = (hz: number, at: number, duration: number, level: number, pan: number) => {
-      this.tone(hz, hz, duration, level, 'sine', at, pan, out)
-      this.tone(hz * 2.004, hz * 2, duration * 0.62, level * 0.26, 'sine', at, pan, out)
-      this.tone(hz, hz, duration, level * 0.21, 'sine', at + 0.26, -pan, out)
+    // Re-arm only future cues after an intentional pause or tab switch.
+    const sound = (
+      from: number,
+      to: number,
+      len: number,
+      level: number,
+      type: OscillatorType | 'noise',
+      at: number,
+      pan = 0,
+    ) => {
+      if (at >= elapsed) this.tone(from, to, len, level, type, at - elapsed, pan, out)
     }
-    const staticBurst = (delay: number, volume: number) =>
-      this.tone(3800, 350, 0.85, volume, 'noise', delay, -0.15, out)
+    const note = (hz: number, at: number, duration: number, level: number, pan: number) => {
+      sound(hz, hz, duration, level, 'sine', at, pan)
+      sound(hz * 2.004, hz * 2, duration * 0.62, level * 0.26, 'sine', at, pan)
+      sound(hz, hz, duration, level * 0.21, 'sine', at + 0.26, -pan)
+    }
+    const staticBurst = (delay: number, volume: number) => sound(3800, 350, 0.85, volume, 'noise', delay, -0.15)
     if (scene === 'radio' || scene === 'market' || scene === 'reply') staticBurst(0.02, 0.14)
     if (scene === 'radio' || scene === 'home' || scene === 'reply') {
       // Two short pulses, one long. The same rhythm comes back as
@@ -135,19 +147,79 @@ export class AudioEngine {
       for (const [i, pulse] of knock.entries()) {
         const at = [0.36, 0.66, 1.08][i]
         if (scene !== 'home') {
-          this.transmission(pulse, at, true)
+          if (at >= elapsed) this.transmission(pulse, at - elapsed, true)
+          if (scene === 'radio' && at + 3.04 >= elapsed) this.transmission(pulse, at + 3.04 - elapsed, true)
         } else {
           const length = pulse === 'short' ? 0.14 : 0.57
-          this.tone(191, 128, length + 0.1, 0.21, 'triangle', at, 0.23, out)
-          this.tone(1800, 520, 0.09, 0.24, 'noise', at, 0.2, out)
+          for (const offset of [0, 3.04]) {
+            // One set outside, the softer answer from the other side.
+            const gain = offset ? 0.71 : 1
+            sound(191, 128, length + 0.1, 0.21 * gain, 'triangle', at + offset, offset ? -0.34 : 0.23)
+            sound(1800, 520, 0.09, 0.24 * gain, 'noise', at + offset, offset ? -0.29 : 0.2)
+          }
         }
       }
+    }
+    const rustle = (at: number, pan = 0) => sound(2460, 590, 0.42, 0.13, 'noise', at, pan)
+    if (scene === 'arrival' || scene === 'ridge') {
+      if (scene === 'arrival') {
+        for (let j = 0; j < 4; j++) {
+          const at = 0.11 + j * 0.68
+          sound(826, 235, 0.28, 0.156, 'noise', at, 0.28 - j * 0.1)
+          sound(104, 61, 0.18, 0.06, 'triangle', at + 0.02)
+        }
+      }
+      const at = scene === 'arrival' ? 3.77 : 0.87
+      rustle(at - 0.24, 0.27)
+      for (let j = 0; j < 3; j++)
+        sound(1930 + j * 120, 1811 + j * 116, 0.39, 0.032, 'sine', at + 0.097 * j, 0.29)
+      if (scene === 'ridge')
+        for (const [j, pulse] of knock.entries()) {
+          const back = 5.49 + [0, 0.3, 0.72][j]
+          if (back >= elapsed) this.transmission(pulse, back - elapsed, true)
+        }
+    }
+    if (scene === 'receiver') {
+      sound(1338, 102, 0.19, 0.29, 'noise', 1.14, -0.25)
+      sound(213, 427, 0.81, 0.038, 'triangle', 1.28, -0.25)
+      sound(95, 41, 0.26, 0.108, 'triangle', 2.02, -0.21)
+      rustle(2.53)
+      staticBurst(3.19, 0.1)
+      staticBurst(4.67, 0.16)
+      sound(3940, 1730, 2.2, 0.044, 'noise', 4.67, 0.38)
+    }
+    if (scene === 'barley') {
+      for (let i = 0; i < 3; i++) rustle(2.86 + i * 0.42, -0.19)
+      sound(590, 850, 0.24, 0.045, 'sine', 1.52, -0.2)
+      sound(830, 467, 0.47, 0.034, 'sine', 1.69, -0.2)
+    }
+    if (scene === 'garage' || scene === 'clinic') {
+      const at = scene === 'clinic' ? 1.19 : 2.72
+      if (scene === 'garage')
+        for (const hz of [817, 1221, 2339]) sound(hz, hz - 6, 0.76, 0.028, 'sine', 1.341, -0.14)
+      for (const d of [0, 0.18, 0.46]) rustle(at + d, 0.17)
+      rustle(7.71)
+    }
+    if (scene === 'signal') {
+      sound(1962, 245, 0.097, 0.23, 'noise', 1.72)
+      sound(92, 119, 4.94, 0.057, 'sine', 1.737, -0.23)
+      staticBurst(2.06, 0.16)
+      staticBurst(2.346, 0.074)
+      sound(214, 81, 2.01, 0.084, 'noise', 2.78, 0.63)
+      sound(103, 52, 1.85, 0.068, 'triangle', 2.917, 0.59)
     }
     const notes = {
       valley: [98, 147, 196, 220, 294],
       radio: [73.42, 220, 261.63, 329.63, 293.66],
       home: [87.31, 220, 349.23, 440, 392],
       market: [65.41, 196, 293.66, 329.63, 220],
+      arrival: [98, 146.83, 233.08, 293.66, 220],
+      receiver: [73.42, 196, 220, 164.8, 146.83],
+      garage: [87.31, 174.61, 220, 349.23, 293.66],
+      clinic: [65.4, 155.56, 233.08, 261.63, 196],
+      barley: [110, 164.81, 246.94, 329.63, 392],
+      signal: [65.41, 98, 123.47, 174.61, 164.81],
+      ridge: [98, 196, 246.94, 329.63, 293.66],
       key: [73.42, 110, 220, 164.81, 146.83],
       reply: [98, 196, 293.66, 392, 493.88],
     }[scene]

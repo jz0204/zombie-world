@@ -1,3 +1,4 @@
+import { clueFilms } from './story'
 import { angleDelta, angleTo, clamp, distance, dist2, offset, Random, TAU, type Point } from './math'
 import { canDrop, change, contents, count, items, kg, recipes, type Item } from './items'
 import {
@@ -283,7 +284,10 @@ export class Game {
         w === 0 ? Infinity : Math.floor((this.limit - this.weight + 0.001) / w),
       )
       if (n > 0) {
-        if (!this.bag[id] && (id === 'radio' || id === 'fuse' || id === 'battery')) xp += xpAwards.clue
+        if (!this.bag[id] && (id === 'radio' || id === 'fuse' || id === 'battery')) {
+          xp += xpAwards.clue
+          this.events.push({ type: 'scene', chapter: clueFilms[id] })
+        }
         change(this.bag, id, n)
         change(stock, id, -n)
         picked.push(items[id].name + ' +' + n)
@@ -502,6 +506,7 @@ export class Game {
     this.state.started = true
     change(this.bag, item, -1)
     d.mode = 'follow'
+    this.events.push({ type: 'scene', chapter: 'barley' })
     this.log('长椅旁的牧羊犬麦穗加入了队伍')
     this.note('麦穗开始跟随你  ·  点击爪印或按 G')
     this.gainExperience(8)
@@ -814,6 +819,7 @@ export class Game {
   beginSignal() {
     if (this.state.won || this.state.active || !this.bag.fuse || !this.bag.battery || !this.bag.radio) return
     this.state.active = true
+    this.events.push({ type: 'scene', chapter: 'signal' })
     this.sound('alarm')
     this.note('信号发送中，留在广播站 16 米以内')
     this.log('启动广播站')
