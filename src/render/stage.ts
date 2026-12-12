@@ -50,7 +50,13 @@ export class Stage {
   private ground: GroundPainter
   private loadedAt: Point = { x: 500, z: 500 }
   private reach = 0
-  private staticMat = new T.MeshLambertMaterial({ vertexColors: true, map: makeAtlas() })
+  private staticMat = new T.MeshLambertMaterial({ vertexColors: true, map: makeAtlas(), alphaTest: 0.4 })
+  private branches = new T.MeshLambertMaterial({
+    vertexColors: true,
+    map: this.staticMat.map,
+    alphaTest: 0.4,
+    shadowSide: T.DoubleSide,
+  })
   private fieldMat = new T.MeshLambertMaterial({ vertexColors: true })
   private grounds = new Map<number, T.Mesh<T.PlaneGeometry, T.MeshLambertMaterial>>()
   private chunks = new Map<number, Loaded>()
@@ -84,7 +90,7 @@ export class Stage {
       const g = hides ? new Geo() : fixed
       g.at(p.x, p.room ? 0.073 : 0, p.z, p.yaw, () => propGeometry(g, p), 0, 0, p.size)
       if (hides) {
-        const mesh = g.mesh(this.staticMat)
+        const mesh = g.mesh(p.type === 'tower' ? this.staticMat : this.branches)
         group.add(mesh)
         this.canopy.set(p.id, mesh)
         if (p.type !== 'tower')

@@ -256,10 +256,12 @@ export class Raster {
       colors = geo.attributes.color?.array,
       uv = geo.attributes.uv?.array
     const indices = geo.index?.array
-    const l = indices?.length || pos.length / 3
+    const start = geo.drawRange.start
+    const l = Math.min(indices?.length ?? pos.length / 3, start + geo.drawRange.count)
     const map = mat.map,
       tw = map?.image.width || 0,
-      th = map?.image.height || 0
+      th = map?.image.height || 0,
+      cutoff = mat.alphaTest * 255
     const e = mesh.matrixWorld.elements,
       s = this.direction
     localSun
@@ -295,7 +297,7 @@ export class Raster {
         encode(colors[index + 2] * (0.437 + 0.234 * sky + 0.488 * lum) + rgb.b + rim * 0.19),
       )
     }
-    for (let k = 0; k < l; k += 3) {
+    for (let k = start; k < l; k += 3) {
       const i0 = indices ? indices[k] : k,
         i1 = indices ? indices[k + 1] : k + 1,
         i2 = indices ? indices[k + 2] : k + 2
@@ -340,6 +342,17 @@ export class Raster {
       const interpolate = smooth && area < -6
       let from = 0,
         to = 0
+      // Match the GPU's cutout on both passes, including the silhouette
+      // cast by branches. Flat materials use a single constant atlas UV.
+      if (map && (!light || cutoff) && (uv[i0 * 2] !== uv[i1 * 2] || uv[i0 * 2] !== uv[i2 * 2])) {
+        tex = pixels(map)
+        tx = uv[i0 * 2] * tw
+        ty = (1 - uv[i0 * 2 + 1]) * th
+        ta = uv[i1 * 2] * tw - tx
+        tb = uv[i2 * 2] * tw - tx
+        ua = (1 - uv[i1 * 2 + 1]) * th - ty
+        ub = (1 - uv[i2 * 2 + 1]) * th - ty
+      }
       if (interpolate) {
         bright = lightVertex(a)
         from = lightVertex(b)
@@ -364,14 +377,7 @@ export class Raster {
         const cb = colors ? (colors[a + 2] + colors[b + 2] + colors[c + 2]) / 3 : mat.color.b
         bright = pack(encode(cr * sr + mr), encode(cg * sg + mg), encode(cb * sb + mb))
         dim = pack(encode(cr * ar + mr), encode(cg * ag + mg), encode(cb * ab + mb))
-        if (map && (uv[i0 * 2] !== uv[i1 * 2] || uv[i0 * 2] !== uv[i2 * 2])) {
-          tex = pixels(map)
-          tx = uv[i0 * 2] * tw
-          ty = (1 - uv[i0 * 2 + 1]) * th
-          ta = uv[i1 * 2] * tw - tx
-          tb = uv[i2 * 2] * tw - tx
-          ua = (1 - uv[i1 * 2 + 1]) * th - ty
-          ub = (1 - uv[i2 * 2 + 1]) * th - ty
+        if (tex) {
           ar = (cr * ar) ** 0.455
           ag = (cg * ag) ** 0.455
           ab = (cb * ab) ** 0.455
@@ -416,9 +422,11 @@ export class Raster {
             )
           } else if (tex) {
             const pixel = tex[((ty + ua * u + ub * v) | 0) * tw + ((tx + ta * u + tb * v) | 0)]
-            if (!(pixel >>> 24)) continue
-            col[idx] = mul(pixel, sr, sg, sb)
-            shade[idx] = mul(pixel, ar, ag, ab)
+            if (pixel >>> 24 <= cutoff) continue
+            if (!light) {
+              col[idx] = mul(pixel, sr, sg, sb)
+              shade[idx] = mul(pixel, ar, ag, ab)
+            }
           } else if (!light) {
             col[idx] = bright
             shade[idx] = dim

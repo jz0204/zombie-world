@@ -148,7 +148,7 @@ function waterline(c: Canvas, cx: number, cz: number, rng: Random) {
     water.addColorStop(outside ? 1 : 0, '#2c5360')
     c.fillStyle = water
     c.fillRect(cx - 13, cz - 13, 26, 26)
-    for (let j = 0; j < 800; j++) {
+    for (let j = 0; j < 530; j++) {
       const u = cx + rng.range(-12, 12),
         v = cz + rng.range(-12, 12),
         len = rng.range(0.071, 0.89)
@@ -158,8 +158,8 @@ function waterline(c: Canvas, cx: number, cz: number, rng: Random) {
         v,
         u + len,
         v + len * 0.59,
-        rng.range(0.013, 0.093),
-        rng.choice(['#9dc6b33d', '#fffeec48', '#d7ede430', '#24475349']),
+        rng.range(0.009, 0.062),
+        rng.choice(['#9dc6b336', '#fffeec37', '#d7ede425', '#24475336']),
       )
     }
     c.restore()

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { paintFoliage } from './foliage'
 import { Random } from '../game/math'
 export const labels = {
   market: [0, 0, 1024, 192],
@@ -178,5 +179,6 @@ export function makeAtlas() {
         c.fillRect(j * 76 + (i % 2) * 38, 40 * i, 74, 6)
       }
   })
+  paintFoliage(c)
   return texture(c)
 }

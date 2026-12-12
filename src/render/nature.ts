@@ -1,4 +1,5 @@
 import { Random, TAU } from '../game/math'
+import { sprig } from './foliage'
 import type { Prop } from '../game/world'
 import { Geo, tint, type V } from './geometry'
 
@@ -13,82 +14,81 @@ export function plant(g: Geo, p: Prop, rng: Random) {
   }
   if (type === 'bush') {
     const c = rng.choice([0x5b6926, 0x7f8c33, 0x868139, 0x57642e, 0xad712a])
-    for (let i = 0; i < 11; i++) {
-      const a = rng.next() * TAU,
-        r = rng.range(0.22, 0.77)
-      g.orb(
-        Math.cos(a) * r,
-        0.39 - r * 0.19,
-        Math.sin(a) * r,
-        0.486,
-        rng.range(0.38, 0.83),
-        0.49,
-        tint(c, rng.range(0.76, 1.22)),
-        i % 2,
-        0.38,
+    for (let i = 0; i < 20; i++) {
+      const a = i * 2.4 + rng.next() * 0.37
+      const l = rng.range(0.91, 1.37),
+        tilt = i * 0.053 + 0.05
+      sprig(
+        g,
+        [0, 0.164, 0],
+        a,
+        tilt,
+        rng.range(-0.27, 0.27),
+        rng.range(0.65, 1.24),
+        l,
+        tint(c, rng.range(0.9, 1.25) + i * 0.016),
+        i % 6,
       )
     }
     return
   }
-  g.tube([0, 0, 0], [0.089, 3.42, -0.104], 0.322, 0.187, bark, 8, true, 0.42)
+  const conifer = type === 'pine'
+  const fork: V = [0.089, 2.9, -0.104]
+  g.tube([0, 0, 0], fork, 0.305, 0.174, bark, 9, true, 0.47)
   for (let i = 0; i < 6; i++) {
-    const x = Math.sin(i * 1.047),
-      z = Math.cos(i * 1.047)
-    g.tube([x * 0.73, 0.02, z * 0.73], [x * 0.135, 0.81, z * 0.132], 0.077, 0.144, dark, 5, false)
+    const a = (i * TAU) / 6,
+      x = Math.sin(a),
+      z = Math.cos(a)
+    g.tube([x * 0.73, 0.02, z * 0.73], [x * 0.135, 0.81, z * 0.132], 0.061, 0.132, dark, 5, false)
   }
-  if (type === 'pine') {
-    const c = rng.choice([0x344a28, 0x455227, 0x384926, 0x495b30])
-    for (let i = 0; i < 7; i++) {
-      const y = 1.53 + i * 0.718,
-        w = 1.86 - i * 0.21,
-        a = rng.next()
-      const center: V = [0.09, y + 2.03 - i * 0.089, -0.1]
-      for (let j = 0; j < 18; j++) {
-        const ang = a + (j * TAU) / 18,
-          ang2 = ang + TAU / 18
-        const r = w * (j % 2 ? 1 : 0.79)
-        const left: V = [r * Math.cos(ang), y + (j % 2 ? 0 : 0.264), r * Math.sin(ang)]
-        const next: V = [
-          w * (j % 2 ? 0.79 : 1) * Math.cos(ang2),
-          y + (j % 2 ? 0.264 : 0),
-          w * (j % 2 ? 0.79 : 1) * Math.sin(ang2),
-        ]
-        g.tri(next, left, center, tint(c, rng.range(0.89, 1.2) + 0.024 * i))
-        g.tri(left, next, [0, y + 0.49, 0], tint(c, 0.5))
+  if (conifer) {
+    g.tube(fork, [0.11, 7.13, 0.021], 0.178, 0.028, bark, 7)
+    const c = rng.choice([0x455933, 0x556a37, 0x364d31, 0x4f6538])
+    // Whorls droop downwards at the foot and grow upright at the tip.
+    for (let i = 0; i < 11; i++) {
+      const r = 2.32 - i * 0.173,
+        y = 2.37 + i * 0.46
+      const off = rng.next() * TAU
+      const shoots = 12 - Math.floor(i * 0.58)
+      for (let j = 0; j < shoots; j++) {
+        const a = off + (j * TAU) / shoots + rng.range(-0.13, 0.13)
+        const len = r * rng.range(0.79, 1.09)
+        const tilt = rng.range(-0.6, -0.27) + i * 0.061 + (i > 8 ? 0.34 : 0)
+        const base: V = [0.07, y + rng.range(-0.17, 0.17), -0.06]
+        const col = tint(c, rng.range(0.92, 1.35) + 0.025 * i)
+        sprig(g, base, a, tilt, rng.range(-0.47, 0.47), len * 0.78, len, col, 6 + (j % 2))
+        if (j % 2 === 0) sprig(g, base, a + 0.21, tilt + 0.4, 0.2, len * 0.67, len * 0.72, tint(col, 1.12), 7)
       }
     }
     return
   }
+
   const c = p.tint || rng.choice([0xd18527, 0xb8601f, 0xbc4620, 0xa6972c, 0x96902f, 0xe19828, 0x73822d])
-  g.tube([0.08, 2.78, -0.1], [-0.2, 5, 0.13], 0.215, 0.089, bark, 7)
+  g.tube(fork, [-0.2, 5.12, 0.13], 0.175, 0.078, bark, 7)
   for (let i = 0; i < 9; i++) {
-    const a = i * 2.4 + rng.range(-0.33, 0.33)
-    const l = i === 8 ? 0.16 : rng.range(1.2, 1.88)
+    const a = i * 2.4 + rng.range(-0.29, 0.29)
+    const l = i === 8 ? 0.16 : rng.range(1.15, 1.84)
     const x = Math.cos(a) * l,
-      z = Math.sin(a) * l,
-      y = 3.24 + i * 0.261 + rng.range(-0.22, 0.22)
-    const mid: V = [x * 0.66, y - 0.98, z * 0.66]
-    g.tube([0, y - 1.96, 0], mid, 0.144, 0.1, bark, 6)
-    g.tube(mid, [x, y, z], 0.102, 0.043, bark, 6)
-    g.tube(mid, [x * 0.86 + 0.36, y - 0.18, z * 0.92 - 0.34], 0.066, 0.031, bark, 5)
-    const leaf = tint(c, 0.78 + i * 0.047)
-    g.orb(x, y, z, 1.33, 1.23, 1.24, leaf, 0, 0.41)
-    for (let k = 0; k < 8; k++) {
-      const t = rng.next() * TAU,
-        r = rng.range(0.54, 1.29)
-      const px = x + Math.cos(t) * r,
-        pz = z + Math.sin(t) * r,
-        py = y + rng.range(-0.62, 0.81)
-      const s = rng.range(0.41, 0.897)
-      const shade = tint(leaf, rng.range(0.85, 1.16))
-      g.orb(px, py, pz, s, s * rng.range(0.75, 1.08), s * 0.89, shade, 1, 0.48)
-      for (let j = 0; j < 6; j++) {
-        const ax = px + rng.range(-s, s),
-          ay = py + rng.range(-s, s),
-          az = pz + rng.range(-s, s)
-        const q = rng.range(0.08, 0.228)
-        g.tri([ax - q, ay, az], [ax, ay + q * 0.71, az + q], [ax + q, ay + 0.032, az - q], shade)
-      }
+      z = Math.sin(a) * l
+    const y = 3.16 + i * 0.268 + rng.range(-0.22, 0.22)
+    const mid: V = [x * 0.69, y - 0.91, z * 0.64]
+    g.tube([0.04, y - 1.89, -0.05], mid, 0.125, 0.081, bark, 6)
+    g.tube(mid, [x, y, z], 0.092, 0.028, bark, 5)
+    for (const side of [-1, 1]) {
+      const tx = x * 0.84 + side * 0.46,
+        tz = z * 0.89 - side * 0.53
+      g.tube(mid, [tx, y - 0.2, tz], 0.054, 0.024, dark, 4)
+      sprig(g, [tx, y - 0.22, tz], a + side * 0.63, -0.17, 0.18 * side, 1.22, 1.35, c, side < 0 ? 4 : 5)
+    }
+    const leaf = tint(c, 0.91 + i * 0.051)
+    for (let j = 0; j < 17; j++) {
+      const bearing = a + 2.4 * j + rng.range(-0.24, 0.24)
+      const tilt = -0.54 + 0.087 * j + rng.range(-0.18, 0.18)
+      const base: V = [x * 0.86, y - 0.14 + rng.range(-0.13, 0.18), z * 0.86]
+      const width = rng.range(1.36, 2.07),
+        length = rng.range(1.47, 2.09)
+      const shade = tint(leaf, rng.range(0.81, 1.08) + j * 0.013)
+      sprig(g, base, bearing, tilt, rng.range(-0.42, 0.42), width, length, shade, j % 4)
     }
   }
 }

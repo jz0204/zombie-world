@@ -7,6 +7,7 @@ import { Geo } from './geometry'
 import { Stage, visibility, eye, elevation, right, sunlight, focus } from './stage'
 import type { Game } from '../game/simulation'
 import { barricade, campModel, propGeometry } from './props'
+import { Weather } from './weather'
 import { KEEPER } from './keeper'
 import { Actor, rigFor, type Pose } from './actor'
 
@@ -15,6 +16,7 @@ export type Frame = {
   player: Pose
   mobs: MobPose[]
   hour: number
+  rain?: boolean
 }
 function blobMaterial() {
   const c = board(64),
@@ -65,6 +67,8 @@ export class View {
   private characters = new Map<number, Char>()
   private focus = pointer()
   private stage?: Stage
+  private weather = new Weather()
+  private reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
   get ready() {
     return this.cpu?.ready ?? true
   }
@@ -103,6 +107,7 @@ export class View {
     Object.assign(sun.shadow.camera, { left: -25, right: 25, bottom: -24, top: 24, near: 0.5, far: 90 })
     this.scene.add(sun, sun.target, this.sky, this.focus)
     this.scene.background = new T.Color(0x5d817a)
+    this.scene.add(this.weather.mesh)
     this.focus.traverse((n) => (n.userData.dynamic = true))
     if (!this.cpu) this.stage = new Stage(world, this.scene)
     this.survivor = this.spawn(-1)
@@ -248,6 +253,7 @@ export class View {
     const frame: Frame = {
       player: { ...game.p, time, down: game.dead ? 1 : 0 },
       hour: game.hour,
+      rain: game.rain,
       mobs: game.nearby
         .filter((e) => e.hp > 0 || e.fading > 0)
         .map((e) => ({
@@ -270,7 +276,9 @@ export class View {
     this.center = { x: p.x, z: p.z }
     const { x, z } = this.center
     const cut = visibility(this.world, p)
-    this.stage?.update(p, Math.hypot(this.camera.right, this.camera.top / this.sy), cut)
+    const reach = Math.hypot(this.camera.right, this.camera.top / this.sy)
+    this.stage?.update(p, reach, cut)
+    this.weather.update(this.world, p, p.time, reach, !!frame.rain, cut.trees, this.reduced.matches)
     this.camera.position.set(x + eye.x * 45, this.camHeight + Math.tan(elevation) * 45, z + eye.z * 45)
     this.camera.lookAt(x, this.camHeight, z)
     const sun = this.sun

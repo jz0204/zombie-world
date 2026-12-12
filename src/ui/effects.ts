@@ -1,4 +1,4 @@
-import { clamp, offset, TAU, type Point } from '../game/math'
+import { clamp, offset, Random, TAU, type Point } from '../game/math'
 import { hasLamp, illuminated } from '../game/keeper'
 import { infectedTypes } from '../game/state'
 import type { Game } from '../game/simulation'
@@ -12,6 +12,7 @@ export class Effects {
   private layer = $<HTMLCanvasElement>('#light')
   private shade = this.layer.getContext('2d')!
   private time = 0
+  private reduced = matchMedia('(prefers-reduced-motion: reduce)')
   constructor(
     private game: Game,
     private view: View,
@@ -331,18 +332,27 @@ export class Effects {
       }
       c.restore()
     }
-    if (rain && !g.indoors) {
-      c.strokeStyle = '#b6d4f151'
-      c.lineWidth = 1.22
-      c.beginPath()
-      for (let i = 0; i < (w * h) / 4500; i++) {
-        const x = ((i * 195.6 + t * 310) % (w + 20)) - 20,
-          y = ((i * 175.9 + t * (942 + (i % 12) * 43)) % (h + 30)) - 30
-        c.moveTo(x, y)
-        c.lineTo(x + 5, y + 24)
+    if (g.indoors || this.reduced.matches) return
+    if (rain) {
+      // Stable positions across frames, with three depths moving at
+      // different speeds and occasional gusts pushing across the street.
+      const rng = new Random(81066)
+      const wind = 0.22 + 0.05 * Math.sin(t * 0.88)
+      for (let layer = 0; layer < 3; layer++) {
+        c.strokeStyle = ['#bdd7f02d', '#c3e5ff45', '#c7e7ff60'][layer]
+        c.lineWidth = 0.73 + 0.24 * layer
+        c.beginPath()
+        for (let i = 0; i < (w * h) / (9100 + layer * 6400); i++) {
+          const fall = (760 + 203 * layer) * rng.range(0.82, 1.28)
+          const y = ((rng.next() * h + t * fall) % (h + 39)) - 39
+          const x = ((rng.next() * w + fall * (0.22 * t - 0.057 * Math.cos(0.88 * t))) % (w + 48)) - 24
+          const height = fall * 0.021
+          c.moveTo(x, y)
+          c.lineTo(x + wind * height, y + height)
+        }
+        c.stroke()
       }
-      c.stroke()
-    } else if (!g.indoors) {
+    } else {
       for (let i = 0; i < 38; i++) {
         const f = (i * 47.12 + t * 0.15) % 1
         const x = (i * 65.42 + t * 14.32 + Math.sin(t * 0.93 + i) * 21) % w,
