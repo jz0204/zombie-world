@@ -14,6 +14,7 @@ import {
   type Event,
   type Sound,
   type Enemy,
+  type FieldAction,
 } from './state'
 import { collide, dryLand, type World, type Site } from './world'
 import { type Chore, farmBounds, blockedByFarm, plan, raining, structures } from './camp'
@@ -36,7 +37,6 @@ export class Game {
   private paths = new Map<number, Point[]>()
   private rng: Random
   private fishing?: { site: Site; cast: Cast }
-  private stepSound = 0
   private guide = new DogGuide()
   private noise = 0
   private autoSave = 0
@@ -60,7 +60,7 @@ export class Game {
     this.guide.reset()
     this.fishing = undefined
     this.rng = new Random(42)
-    this.stepSound = this.noise = this.autoSave = this.coastalWarning = 0
+    this.noise = this.autoSave = this.coastalWarning = 0
     this.exhausted = false
     this.updateNearby()
   }
@@ -213,6 +213,11 @@ export class Game {
   sound(name: Sound, pan = 0) {
     this.events.push({ type: 'sound', name, pan })
   }
+  // Visual feedback is emitted only after a successful transaction. No
+  // animation clock, pending reward or interaction lock belongs in a save.
+  private perform(name: FieldAction, target?: Point) {
+    this.events.push({ type: 'perform', name, target: target && where(target) })
+  }
   private log(text: string) {
     this.state.history.unshift('第 ' + this.day + ' 天  ' + clockText(this.state.clock) + '   ' + text)
     this.state.history.length = Math.min(24, this.state.history.length)
@@ -276,6 +281,7 @@ export class Game {
     const picked: string[] = []
     let icon: number | undefined
     let xp = 0
+    let discovery = false
     for (const id of contents(stock)) {
       if (only && only !== id) continue
       const w = items[id].weight
@@ -286,6 +292,7 @@ export class Game {
       if (n > 0) {
         if (!this.bag[id] && (id === 'radio' || id === 'fuse' || id === 'battery')) {
           xp += xpAwards.clue
+          discovery = true
           this.events.push({ type: 'scene', chapter: clueFilms[id] })
         }
         change(this.bag, id, n)
@@ -314,6 +321,7 @@ export class Game {
       }
       this.gainExperience(xp)
       this.state.stocks[s.id] = stock
+      if (!discovery) this.perform('search', s)
       this.sound('bag')
       this.noise = 3.6
       this.save()
@@ -341,6 +349,7 @@ export class Game {
         room: this.indoors?.id,
       })
     change(this.bag, id, -1)
+    this.perform('drop', here)
     this.note('已放下 ' + items[id].name, false, items[id].icon)
     this.save()
   }
@@ -367,6 +376,7 @@ export class Game {
       this.p.durability = MAX_AXE
       this.p.armed = true
     } else change(this.bag, id, 1)
+    this.perform('make')
     this.sound('craft')
     this.note(
       id === 'fire'
@@ -484,6 +494,7 @@ export class Game {
         })
         this.note('营地建成 · 靠近营火可烹饪、建设或休息', false, 10)
         this.sound('good')
+        this.perform('build', pos)
         this.log('建立了营地')
         if (this.camps.length === 1) this.gainExperience(xpAwards.camp)
         break
@@ -525,6 +536,7 @@ export class Game {
     const d = this.state.dog
     if (this.dead || d.mode === 'stray' || d.mode === mode) return false
     this.setDogMode(mode)
+    this.perform('call', d)
     this.save()
     return true
   }
@@ -543,6 +555,7 @@ export class Game {
       return false
     }
     this.state.started = true
+    this.perform('call', d)
     this.note('跟上麦穗，搜寻' + found.label)
     this.sound('good')
     this.save()
@@ -572,6 +585,7 @@ export class Game {
     if (!this.withKeeper || !k.accepted || k.gift || !Object.hasOwn(meals, id) || !this.bag[id]) return false
     change(this.bag, id, -1)
     k.gift = id
+    this.perform('hand', this.world.lookout)
     this.lakeProgress('把' + items[id].name + '交给林岚，解锁物资交换', 12)
     return true
   }
@@ -580,6 +594,7 @@ export class Game {
     if (this.dead || !k.gift || !hasLamp(site) || k.lit.includes(site.id) || !this.interactables.includes(site))
       return false
     k.lit.push(site.id)
+    this.perform('lamp', site)
     this.note(site.label + '的引路灯亮了')
     this.lakeProgress('点亮' + site.label + '的引路灯', 6)
     return true
@@ -603,6 +618,7 @@ export class Game {
       change(this.bag, item, count(receive, item))
       this.note(items[item].name + ' +' + count(receive, item), false, items[item].icon)
     }
+    this.perform('hand', this.world.lookout)
     this.state.keeper.lastTrade[id] = this.day
     this.sound('bag')
     this.save()
@@ -632,6 +648,7 @@ export class Game {
       this.note('负重已满，需要腾出 0.2 kg', true)
       return
     }
+    this.perform('gather', site)
     this.state.outdoors.greens++
     this.harvest(site, 'greens', greensRenewal)
     this.sound('bag')
@@ -688,6 +705,7 @@ export class Game {
     for (const item of contents(cost)) change(this.bag, item, -count(cost, item))
     change(this.bag, id, 1)
     this.state.outdoors.cooked++
+    this.perform('cook', site)
     this.sound('cook')
     this.log('在营火旁做了' + items[id].name)
     this.note(items[id].name + ' +1  ·  已放入背包', false, items[id].icon)
@@ -714,6 +732,16 @@ export class Game {
       this.paths.clear()
     }
     this.state.started = true
+    const farm = this.state.farms[site.id]
+    const action = {
+      barrel: 'build',
+      bed: 'build',
+      plant: 'build',
+      water: 'pour',
+      bottle: 'search',
+      harvest: 'gather',
+    } as const
+    this.perform(action[task], task === 'bottle' || task === 'barrel' ? farm.barrel : farm.bed)
     this.sound(task === 'bottle' || task === 'water' ? 'splash' : task === 'harvest' ? 'loot' : 'craft')
     this.note(work.notice)
     if (work.xp) {
@@ -751,6 +779,7 @@ export class Game {
       this.note('入口已加固，地图上已标出庇护所')
       this.log('加固了一处庇护所')
     }
+    this.perform('build', site)
     this.noise = 7.2
     this.sound('craft')
     this.save()
@@ -811,6 +840,7 @@ export class Game {
       e.windup = 0
     }
     this.note('休息了 8 小时  ·  ' + clockText(this.state.clock))
+    this.perform('wake')
     this.log('休整了 8 小时')
     this.sound('good')
     this.daily()
@@ -995,7 +1025,6 @@ export class Game {
     p.swing = Math.max(0, p.swing - dt * 2.96)
     p.hurt = Math.max(0, p.hurt - dt * 3.3)
     p.cooldown = Math.max(0, p.cooldown - dt)
-    this.stepSound -= dt
     const len = Math.hypot(input.x, input.z)
     if (p.energy < 1) this.exhausted = true
     if (p.energy > 22) this.exhausted = false
@@ -1005,22 +1034,23 @@ export class Game {
       p.energy = Math.max(0, p.energy - dt * 11.5 * (1 + this.bonus('endurance') / 100))
     } else if (p.cooldown < 0.13) p.energy = Math.min(100, p.energy + (len > 0.05 ? 13 : 20) * dt)
     const speed = (p.crouch ? 1.72 : p.running ? 5.72 : 3.39) * (p.swing > 0.2 ? 0.63 : 1)
+    let strideWeight = 0
     const amount = (speed * dt) / Math.max(1, len)
     if (len > 0.04) {
       const before = where(p)
       this.move(p, input.x * amount, input.z * amount)
       const moved = distance(before, p)
+      const lastContact = Math.floor(p.stride / Math.PI)
       p.stride += moved * (p.running ? 2.82 : 3.57)
+      strideWeight = clamp(moved / (dt * speed * 0.64))
       if (moved < 0.005 && Math.hypot(p.x, p.z) > 170 && this.coastalWarning < this.state.elapsed) {
         this.note('前方是深水区')
         this.coastalWarning = this.state.elapsed + 6
       }
-      if (this.stepSound <= 0 && moved > 0.01 && !p.crouch) {
-        this.sound('step')
-        this.stepSound = p.running ? 0.214 : 0.325
-      }
+      if (!p.crouch && Math.floor(p.stride / Math.PI) !== lastContact)
+        this.sound('step', lastContact % 2 === 0 ? 0.105 : -0.105)
     }
-    p.walk += ((len > 0.04 ? 1 : 0) - p.walk) * Math.min(1, dt * 14)
+    p.walk += (strideWeight - p.walk) * Math.min(1, dt * 14)
     const face = input.aim ?? (len > 0.04 ? Math.atan2(input.x, input.z) : p.yaw)
     if (p.swing < 0.38) p.yaw += angleDelta(face - p.yaw) * Math.min(1, dt * 23)
     if (input.swing || input.auto) {
@@ -1123,8 +1153,10 @@ export class Game {
       const speed = e.chase
         ? infectedTypes[e.skin].speed * (this.night ? 1.27 : 1) + Math.min(0.47, 0.058 * (this.day - 1))
         : 0.48
+      const x = e.x,
+        z = e.z
       this.move(e, Math.sin(e.yaw) * dt * speed, Math.cos(e.yaw) * dt * speed, 0.344)
-      e.stride += dt * speed * 4.26
+      e.stride += Math.hypot(e.x - x, e.z - z) * 4.26
     }
     for (const other of [...this.nearby, p]) {
       if (other === e || !other.hp || dist2(e, other) > 0.54) continue

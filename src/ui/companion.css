@@ -249,3 +249,24 @@
     clear: both;
   }
 }
+
+button.dog-face {
+  position: relative;
+  padding: 0;
+}
+button.dog-face svg {
+  color: #f9cd86;
+  position: absolute;
+  bottom: 6px;
+  right: 6px;
+  border-radius: 50%;
+  background: #18241dd6;
+  box-sizing: content-box;
+  padding: 6px;
+}
+button.dog-face:is(:hover, :focus-visible) {
+  border-color: var(--gold);
+}
+button.dog-face:active svg {
+  color: #ff957a;
+}

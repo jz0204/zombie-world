@@ -11,6 +11,8 @@ import { $ } from './hud'
 export class Effects {
   private canvas = $<HTMLCanvasElement>('#effects')
   private c = this.canvas.getContext('2d')!
+  private footprints: { at: Point; born: number; wet: boolean }[] = []
+  private lastFoot = -1
   private hits: { point: Point; value: number; hero: boolean; born: number }[] = []
   private layer = $<HTMLCanvasElement>('#light')
   private shade = this.layer.getContext('2d')!
@@ -23,6 +25,8 @@ export class Effects {
     this.resize()
   }
   reset() {
+    this.footprints.length = 0
+    this.lastFoot = -1
     this.hits.length = 0
     this.time = 0
   }
@@ -198,6 +202,74 @@ export class Effects {
       }
     c.restore()
   }
+  // Project from the posed meshes. Both renderers use the same boot,
+  // spout and spoon, even when the player is turning on uneven strides.
+  private activity(scale: number) {
+    if (this.reduced.matches) return
+    const { view, game, c, time } = this
+    const step = Math.floor(game.p.stride / Math.PI)
+    if (this.lastFoot !== step) {
+      this.lastFoot = step
+      if (!game.indoors && game.p.walk > 0.36 && (game.rain || game.p.running))
+        this.footprints.push({ at: view.foot(step % 2), born: time, wet: game.rain })
+    }
+    while (this.footprints.length && time - this.footprints[0].born > 0.547) this.footprints.shift()
+    for (const { at, born, wet } of this.footprints) {
+      const u = (time - born) / 0.55
+      const p = view.screen(at, 0.041)
+      c.save()
+      c.globalAlpha = (1 - u) ** 2
+      if (wet) {
+        c.strokeStyle = '#b3e9e4a6'
+        c.lineWidth = 1.32
+        c.beginPath()
+        c.ellipse(p.x, p.y, (0.167 + 0.423 * u) * scale, (0.086 + 0.271 * u) * scale, 0, 0, TAU)
+        c.stroke()
+      }
+      for (let k = 0; k < 5; k++) {
+        const a = offset(at, k * 2.39 + born, (0.117 + 0.297 * u) * (1 + (k % 2) * 0.36))
+        const b = view.screen(a, 0.046 + (0.145 + 0.038 * k) * 4 * u * (1 - u))
+        c.fillStyle = wet ? '#ccf0f2bf' : k % 2 ? '#c07132cf' : '#d6b269b9'
+        c.fillRect(b.x, b.y, wet ? 1.8 : 2.85, wet ? 3 : 1.84)
+      }
+      c.restore()
+    }
+    const emitter = view.emitter
+    if (!emitter) return
+    const { name, position, phase, yaw } = emitter
+    const a = view.screen(position, position.y)
+    if (name === 'lamp') {
+      this.glow(a.x, a.y, scale * 1.05, '255,169,51', 0.59)
+      return
+    }
+    c.save()
+    if (name === 'pour') {
+      for (let j = 0; j < 31; j++) {
+        const u = (time * 2.14 + j * 0.437) % 1
+        if (phase - 0.219 * u < 0.318 || phase - 0.219 * u > 0.663) continue
+        const b = offset(position, yaw + 0.193 * Math.sin(j * 12), u * 0.327)
+        const at = view.screen(b, Math.max(0.14, position.y - 0.29 * u - 0.988 * u * u))
+        c.fillStyle = j % 2 ? '#8ed5ecb5' : '#c4f8ffbf'
+        c.fillRect(at.x, at.y, Math.max(1.29, scale * 0.039), scale * 0.105)
+      }
+    } else if (name === 'cook') {
+      for (let j = 0; j < 8; j++) {
+        const u = (phase * 2.18 + j * 0.356) % 1
+        const x = a.x + (0.163 * Math.sin(j * 2.53 + u) + 0.273 * u) * scale
+        this.glow(x, a.y - u * 0.857 * scale, scale * (0.139 + 0.214 * u), '246,240,211', 0.14 * (1 - u))
+      }
+    } else if (name === 'gather') {
+      for (let j = 0; j < 11; j++) {
+        const u = clamp((phase - 0.388 - j * 0.008) * 2.362)
+        const x = a.x + scale * Math.sin(j * 2.431) * 0.49 * u
+        const y = a.y + scale * (u * (0.06 * j - 0.77) + 0.77 * u * u)
+        c.fillStyle = j % 2 ? '#f2d558' : '#b7d86a'
+        c.globalAlpha = 4 * u * (1 - u)
+        c.fillRect(x, y, 2.9, 1.61)
+      }
+    }
+    c.restore()
+  }
   draw(dt: number) {
     const g = this.game,
       c = this.c,
@@ -327,6 +399,7 @@ export class Effects {
       if (night) this.pool(a.x, a.y, scale * 6, night)
       this.campfire(a, scale)
     }
+    this.activity(scale)
     this.supplies()
     if (p.swing > 0.15) {
       const phase = 1 - p.swing

@@ -176,6 +176,9 @@ function events() {
       case 'notice':
         hud.notice(e.text, e.negative, e.icon)
         break
+      case 'perform':
+        view.perform(e.name, time, game.p, e.target)
+        break
       case 'consume':
         view.gesture(e.name, time)
         audio.play(e.name)
@@ -210,8 +213,9 @@ function events() {
   }
 }
 function frame(now: number) {
-  const dt = last ? Math.min(0.12, Math.max(0.001, (now - last) / 1000)) : 0.016
-  story.update(dt)
+  const elapsed = last ? Math.max(0.001, (now - last) / 1000) : 0.016
+  const dt = Math.min(0.12, elapsed)
+  story.update(Math.min(0.25, elapsed))
   if (!story.active) panels.update(dt)
   const playing = !story.active && !panels.page
   if (resuming && !waiting && !story.active) {

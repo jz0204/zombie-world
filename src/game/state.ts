@@ -42,7 +42,10 @@ export type Enemy = Pawn &
 export type Controls = { x: number; z: number; sprint: boolean; swing: boolean; aim?: number; auto: boolean }
 export const idle: Controls = { x: 0, z: 0, sprint: false, swing: false, auto: false }
 export type Gesture = 'drink' | 'eat' | 'bandage'
+export type FieldAction =
+  'search' | 'drop' | 'gather' | 'pour' | 'cook' | 'build' | 'make' | 'hand' | 'lamp' | 'call' | 'wake'
 export type Event =
+  | { type: 'perform'; name: FieldAction; target?: Point }
   | { type: 'scene'; chapter: Interlude }
   | { type: 'consume'; name: Gesture }
   | { type: 'notice'; text: string; negative?: boolean; icon?: number }

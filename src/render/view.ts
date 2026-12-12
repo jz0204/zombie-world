@@ -9,7 +9,9 @@ import type { Game } from '../game/simulation'
 import { barricade, campModel, propGeometry } from './props'
 import { farmKey, farmModels } from './camp'
 import { duration } from './gestures'
-import type { Gesture } from '../game/state'
+import { infectedTypes, type Gesture, type FieldAction } from '../game/state'
+import { actionTime, fieldPose } from './fieldwork'
+import { envelope } from './motion'
 import { Collie } from './collie'
 import type { Dog } from '../game/companion'
 import { Weather } from './weather'
@@ -68,10 +70,13 @@ export class View {
   private shadeMat = blobMaterial()
   private blobGeo = new T.PlaneGeometry(1.62, 1.16)
   private survivor: Char
+  private working?: { name: FieldAction; start: number; origin: Point; target?: Point }
   private consuming?: { name: Gesture; start: number }
   private keeper?: Char
   private collie?: Collie
   private keeperYaw: number
+  private greeting = 4
+  private greeted = false
   private characters = new Map<number, Char>()
   private focus = pointer()
   private stage?: Stage
@@ -131,7 +136,9 @@ export class View {
     return { actor, blob }
   }
   reset() {
-    this.consuming = undefined
+    this.consuming = this.working = undefined
+    this.greeted = false
+    this.greeting = 4
     this.size = this.targetSize = 16.9
     this.resize()
   }
@@ -193,6 +200,12 @@ export class View {
     } else if (this.collie) this.collie.root.visible = false
     const npc = this.world.lookout
     const range = distance(npc, p)
+    if (range > 11) this.greeted = false
+    if (!this.greeted && range < 6.57 && !this.reduced.matches) {
+      this.greeting = 0
+      this.greeted = true
+    }
+    this.greeting += dt
     if (range < 32) {
       const keeper = (this.keeper ??= this.spawn(KEEPER))
       keeper.actor.root.visible = keeper.blob.visible = true
@@ -209,6 +222,18 @@ export class View {
         stride: 0,
         hurt: 0,
         yaw: this.keeperYaw,
+        motion:
+          this.greeting < 2
+            ? {
+                left: {
+                  at: [0.52, 0.991 + 0.057 * Math.sin(this.greeting * 12), 0.279],
+                  weight: envelope(this.greeting, 0, 0.49, 1.284, 2),
+                  chest: true,
+                },
+                tilt: 0.08 * Math.sin(this.greeting * 3.14),
+                look: clamp(angleDelta(angleTo(npc, p) - this.keeperYaw), -0.39, 0.39),
+              }
+            : undefined,
       })
     } else if (this.keeper) {
       this.keeper.actor.root.visible = this.keeper.blob.visible = false
@@ -276,8 +301,33 @@ export class View {
       }
     return near
   }
+  perform(name: FieldAction, time: number, p: Point, target?: Point) {
+    this.consuming = undefined
+    this.working = { name, start: time, origin: { x: p.x, z: p.z }, target }
+  }
   gesture(name: Gesture, time: number) {
+    this.working = undefined
     this.consuming = { name, start: time }
+  }
+  foot(leg: number) {
+    return this.survivor.actor.contact(leg)
+  }
+  private fieldPhase = 0
+  get emitter() {
+    if (!this.working) return
+    const { name } = this.working
+    const actor = this.survivor.actor
+    const position =
+      name === 'pour'
+        ? actor.heldPoint(0, 0.099, 0.36)
+        : name === 'lamp'
+          ? actor.heldPoint(0, -0.18, 0)
+          : name === 'cook'
+            ? actor.heldPoint(0, -0.312, 0.02)
+            : name === 'gather'
+              ? actor.heldPoint(0, 0.174, 0)
+              : undefined
+    if (position) return { name, position, phase: this.fieldPhase, yaw: actor.root.rotation.y }
   }
   lampPosition() {
     return this.survivor.actor.lampPosition()
@@ -285,7 +335,7 @@ export class View {
   update(game: Game, dt: number, time: number) {
     const camp = this.extras(game)
     const frame: Frame = {
-      player: { ...game.p, time, down: game.dead ? 1 : 0 },
+      player: { ...game.p, rain: game.rain && !game.indoors, time, down: game.dead ? 1 : 0 },
       hour: game.hour,
       rain: game.rain,
       dog: game.state.dog,
@@ -293,10 +343,32 @@ export class View {
         .filter((e) => e.hp > 0 || e.fading > 0)
         .map((e) => ({
           ...e,
-          swing: Math.max(e.swing, e.windup * 0.5),
+          windup: e.windup ? clamp(1 - e.windup / infectedTypes[e.skin].delay) : 0,
           time: time + e.id * 1.7,
           down: e.hp ? 0 : clamp((21 - e.fading) * 2.45),
         })),
+    }
+    const hero = frame.player
+    const nearDog = frame.dog && frame.dog.mode !== 'stray' && distance(hero, frame.dog) < 2.58
+    const interest = game.closest ?? (nearDog ? frame.dog : undefined)
+    if (interest && !this.working && !this.consuming && !hero.swing && !this.reduced.matches) {
+      const glance = angleDelta(angleTo(hero, interest) - hero.yaw)
+      if (Math.abs(glance) < 1.67) hero.focus = 0.57 * glance
+    }
+    if (this.working) {
+      const { name, start, origin, target } = this.working
+      const phase = (this.fieldPhase = (time - start) / actionTime[name])
+      // An action may start behind the inventory. Its clock runs only when
+      // play resumes and control always wins over the cosmetic follow-through.
+      if (phase >= 1 || game.dead || hero.swing || hero.hurt || distance(origin, hero) > 0.171)
+        this.working = undefined
+      else {
+        hero.motion = fieldPose(name, phase)
+        if (target && distance(hero, target) > 0.09) {
+          const weight = envelope(phase, 0, 0.217, 0.76, 1)
+          hero.yaw += angleDelta(angleTo(hero, target) - hero.yaw) * weight
+        }
+      }
     }
     if (this.consuming) {
       const { name, start } = this.consuming

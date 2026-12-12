@@ -4,6 +4,7 @@ import { noseRange, scents, categories } from '../game/companion'
 import { items } from '../game/items'
 import { distance } from '../game/math'
 import type { Game } from '../game/simulation'
+import { envelope } from '../render/motion'
 import { Collie } from '../render/collie'
 import { Raster, layer } from '../render/raster'
 import { icon, sprite } from './icons'
@@ -23,15 +24,65 @@ export function dogCard(g: Game) {
   return `<button class="dog-card" data-action="dog"><i>${icon('paw', 19)}</i><span>
  <b>${found ? tr('同伴 · 麦穗') : tr('长椅旁的牧羊犬')}</b><small>${detail}</small></span>${icon('arrow', 16)}</button>`
 }
-export function dogPortrait(canvas: HTMLCanvasElement) {
-  const { width: w, height: h } = canvas
-  const ctx = canvas.getContext('2d')!
-  const pixels = ctx.createImageData(w, h)
-  const model = new Collie()
-  model.pose({ x: 0, z: 0, yaw: 0.36, stride: 0, walk: 0, mode: 'stay', finds: 0 }, 0.81, 0, true)
-  new Raster().portrait(model.root, layer(w, h, new Uint32Array(pixels.data.buffer)), h / 1.2, 0.926)
-  ctx.putImageData(pixels, 0, 0)
-  model.dispose()
+export class DogPortrait {
+  private elapsed = 0
+  private gap = 0
+  private pat = 2
+  private dog?: Collie
+  private draw?: () => void
+  attach(canvas: HTMLCanvasElement) {
+    const { width: w, height: h } = canvas
+    const ctx = canvas.getContext('2d')!
+    const pixels = ctx.createImageData(w, h)
+    const frame = layer(w, h, new Uint32Array(pixels.data.buffer))
+    const raster = new Raster()
+    const model = (this.dog = new Collie())
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    this.pat = 2
+    const paint = () => {
+      const t = still ? 0.81 : this.elapsed
+      const enjoy = envelope(this.pat, 0, 0.29, 0.95, 1.487)
+      model.pose(
+        {
+          x: 0,
+          z: 0,
+          yaw: 0.32 + 0.134 * Math.cos(t * 1.64) - enjoy * 0.27,
+          stride: 0,
+          walk: 0,
+          mode: 'stay',
+          finds: 0,
+        },
+        t,
+        0,
+        true,
+        enjoy,
+      )
+      raster.portrait(model.root, frame, h / 1.227, 0.953)
+      ctx.putImageData(pixels, 0, 0)
+    }
+    paint()
+    const pet = canvas.closest('button')
+    if (pet)
+      pet.onclick = () => {
+        this.pat = still ? 0.51 : 0
+        paint()
+      }
+    if (!still) this.draw = paint
+  }
+  update(dt: number) {
+    this.pat += dt
+    this.elapsed += dt
+    this.gap += dt
+    if (this.gap > 0.05) {
+      this.gap %= 0.05
+      this.draw?.()
+    }
+  }
+  detach() {
+    this.dog?.dispose()
+    this.dog = undefined
+    this.draw = undefined
+  }
 }
 function rescue(g: Game) {
   const near = g.interactables.includes(g.site('dog')!)
@@ -78,7 +129,9 @@ export function dogPanel(g: Game) {
   const d = g.state.dog
   const stray = d.mode === 'stray'
   const nearby = g.interactables.includes(g.site('dog')!)
-  return `<div class="dog-intro"><div class="dog-face"><canvas width="330" height="330" aria-label="${tr('牧羊犬麦穗')}"></canvas></div>
+  const pet = !stray && g.nextToDog
+  const tag = pet ? 'button' : 'div'
+  return `<div class="dog-intro"><${tag} class="dog-face" ${pet ? `aria-label="${tr('摸摸麦穗')}" title="${tr('摸摸麦穗')}"` : ''}><canvas width="330" height="330" aria-label="${tr('牧羊犬麦穗')}"></canvas>${pet ? icon('heart', 15) : ''}</${tag}>
  <div><small>${icon('paw', 16)}${stray ? tr('松溪镇 · 长椅旁') : tr('生存同伴 · 牧羊犬')}</small>
  <h2>${stray && !nearby ? tr('牧羊犬') : tr('麦穗')}</h2>
  <b>${stray ? tr('等待结伴') : tr(modes[d.mode]) + '　·　' + Math.round(distance(g.p, d)) + ' m'}</b></div></div>

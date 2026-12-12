@@ -113,6 +113,14 @@ export function reach(upper: T.Mesh, fore: T.Mesh, hand: T.Vector3, amount: numb
 const grip = new T.Vector3(),
   tilt = new T.Vector3(),
   offset = new T.Vector3()
+export function gripPosition(out: T.Vector3, upper: T.Mesh, fore: T.Mesh) {
+  return out
+    .set(0, -0.421, 0)
+    .applyQuaternion(fore.quaternion)
+    .add(fore.position)
+    .applyQuaternion(upper.quaternion)
+    .add(upper.position)
+}
 export function animateHand(
   upper: T.Mesh,
   fore: T.Mesh,
@@ -151,12 +159,6 @@ export function animateHand(
   }
   grip.sub(offset)
   reach(upper, fore, grip, lift)
-  prop.position
-    .set(0, -0.421, 0)
-    .applyQuaternion(fore.quaternion)
-    .add(fore.position)
-    .applyQuaternion(upper.quaternion)
-    .add(upper.position)
-    .add(offset)
+  gripPosition(prop.position, upper, fore).add(offset)
   prop.scale.setScalar(smooth(phase / 0.12) * smooth((1 - phase) / 0.11))
 }

@@ -1,8 +1,9 @@
 import * as T from 'three'
-import { type Activity, animateHand, handheld } from './gestures'
+import { type Activity, animateHand, handheld, intensity, reach } from './gestures'
 import { Geo, type V } from './geometry'
 import { KEEPER, keeperHead, keeperTorso } from './keeper'
-import { idleMotion, kneelingFoot, placeHands, mix, ease, type Motion } from './motion'
+import { attach, type FieldPose } from './fieldwork'
+import { idleMotion, kneelingFoot, placeHands, mix, ease } from './motion'
 import { irises, eyelids, expression, lipShape } from './expression'
 import { faceModel } from './faces'
 import { armParts, bedroll, legParts, outfit, radio, torso, travelRod } from './wardrobe'
@@ -26,7 +27,7 @@ export type Pose = {
   bleed?: number
   light?: boolean
   action?: Activity
-  motion?: Motion
+  motion?: FieldPose
   rain?: boolean
   windup?: number
   focus?: number
@@ -137,7 +138,7 @@ export class Actor {
         pupils: join(this.head, irises(rig.skinId === KEEPER), 0, 0, 0),
         lids: join(this.head, eyelids(rig.skinId === KEEPER, 0), 0, 0, 0),
       }
-    if (rig.gear) this.mouth = join(this.head, lipShape(), 0, 0.057, 0.161)
+    if (hero) this.mouth = join(this.head, lipShape(), 0, 0.057, rig.skinId === KEEPER ? 0.152 : 0.161)
     for (const [i, limb] of rig.limbs.entries()) {
       const s = i * 2 - 1
       const leg = join(this.hips, limb.thigh, s * 0.113, 0, 0)
@@ -160,6 +161,13 @@ export class Actor {
       }
       this.gear.tool.scale.setScalar(0.87)
     }
+  }
+  contact(leg: number) {
+    return this.feet[leg].localToWorld(new T.Vector3(0, -0.106, 0.068))
+  }
+  heldPoint(x: number, y: number, z: number) {
+    const prop = this.gear?.prop
+    return prop?.visible ? prop.localToWorld(new T.Vector3(x, y, z)) : undefined
   }
   lampPosition() {
     return this.gear?.lamp.getWorldPosition(this.source)
@@ -217,7 +225,7 @@ export class Actor {
     const ache = this.strain * (1 - p.down) * (1 - clamp(p.swing * 8))
     const rest =
       (1 - walk) * (1 - p.down) * (1 - fatigue) * (1 - ache) * (p.action || p.swing || p.hurt ? 0 : 1)
-    const m =
+    const m: FieldPose | undefined =
       p.motion ?? (this.gear && rest > 0.01 ? idleMotion(p.time, rest, !!p.rain, !!p.bag?.pack) : undefined)
     const kneel = m?.kneel ?? 0
     const stagger = Math.sin(Math.PI * p.hurt) * (1 - p.down)
@@ -227,7 +235,7 @@ export class Actor {
     const phase = !hero ? id * 0.96 + p.time * 1.72 : 0
     const sway = hero ? 0 : lurch[id] + 0.065 * Math.sin(phase) + 0.073 * wave
     const lean = hero
-      ? 0.076 + crouch * 0.482 + walk * 0.065 + run * 0.165 + fatigue * 0.241 + ache * 0.128
+      ? 0.076 + crouch * (1 - kneel) * 0.482 + walk * 0.065 + run * 0.165 + fatigue * 0.241 + ache * 0.128
       : hunch[id] + breath * 0.043 + walk * 0.078
     const feet = [-1, 1].map((side) => footstep(p.stride, walk, run, crouch, !hero, side, this.direction))
     if (kneel) feet.forEach((step, i) => kneelingFoot(step, i * 2 - 1, kneel))
@@ -302,7 +310,7 @@ export class Actor {
       const open = Math.max(m?.speak ?? 0, fatigue * (0.21 + 0.135 * breath))
       this.mouth.visible = open > 0.026
       this.mouth.scale.y = open
-      this.mouth.position.y = 0.06 - open * 0.004
+      this.mouth.position.y = (id === KEEPER ? 0.058 : 0.06) - open * 0.004
     }
     if (this.eyes) {
       const keeper = id === KEEPER
@@ -366,17 +374,27 @@ export class Actor {
         this.arms[i].rotation.z += s * 0.741 * p.down
       }
     }
+    if (id === KEEPER && m) placeHands(m, body, this.arms, this.forearms)
     if (this.gear) {
       const { prop, lamp } = this.gear
       lamp.visible = !!p.light && !p.down
       lamp.rotation.set(0.09 - lean, -0.032, 0)
       const activity = p.down || p.swing ? undefined : p.action
+      if (activity?.name === 'bandage') {
+        const amount = intensity(activity.phase)
+        reach(this.arms[0], this.forearms[0], this.source.set(0.059, 0.368, 0.329), amount)
+        head.rotation.x += 0.403 * amount
+        head.rotation.y -= 0.229 * amount
+      }
       animateHand(this.arms[1], this.forearms[1], head, prop, activity, ache)
-      if (m && !activity && !p.down) placeHands(m, body, this.arms, this.forearms)
+      if (m && !activity && !p.down) {
+        placeHands(m, body, this.arms, this.forearms)
+        if ('carry' in m && m.carry) attach(m.carry, prop, this.arms[1], this.forearms[1])
+      }
       this.gear.pack.visible = !!p.bag?.pack
       this.gear.rod.visible = !!p.bag?.rod
       this.gear.radio.visible = !!p.bag?.radio
-      this.gear.tool.visible = !!p.armed && !p.down && !m?.right
+      this.gear.tool.visible = !!p.armed && !p.down && !m?.right && activity?.name !== 'bandage'
       this.gear.tool.rotation.set(0.347 + hit * 0.49, -0.74 + hit * 0.86, -0.54)
     }
   }

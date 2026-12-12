@@ -3,7 +3,10 @@ import './character.css'
 import { jackets, canWear } from '../game/appearance'
 import type { Game } from '../game/simulation'
 import { abilities, fields, MAX_LEVEL, rank, thresholds, type Ability } from '../game/skills'
-import { Actor, rigFor } from '../render/actor'
+import { Actor, rigFor, type Pose } from '../render/actor'
+import { fieldPose, actionTime } from '../render/fieldwork'
+import { duration } from '../render/gestures'
+import type { Gesture, FieldAction } from '../game/state'
 import { Raster, layer } from '../render/raster'
 import { icon, type Icon } from './icons'
 
@@ -44,11 +47,57 @@ function skills(game: Game) {
   </section>`
 }
 
+const samples = {
+  idle: '待机',
+  walk: '步行',
+  run: '奔跑',
+  sneak: '潜行',
+  search: '搜寻',
+  drop: '放下',
+  gather: '采集',
+  pour: '浇水',
+  cook: '烹饪',
+  build: '搭建',
+  make: '制作',
+  hand: '递交',
+  lamp: '提灯',
+  call: '招手',
+  wake: '伸展',
+  drink: '喝水',
+  eat: '进食',
+  bandage: '包扎',
+} satisfies Record<'idle' | 'walk' | 'run' | 'sneak' | Gesture | FieldAction, string>
+type Sample = keyof typeof samples
+
+function preview(id: Sample, seconds: number, still: boolean): Partial<Pose> {
+  const stride = (rate: number) => (still ? 0.344 : seconds * rate)
+  const phase = (duration: number) =>
+    still ? 0.562 : Math.min(1, ((seconds * 0.85) % (duration + 0.471)) / duration)
+  switch (id) {
+    case 'idle':
+      return {}
+    case 'walk':
+      return { walk: 1, stride: stride(9.66) }
+    case 'run':
+      return { walk: 1, running: true, stride: stride(12.94) }
+    case 'sneak':
+      return { walk: 1, crouch: true, stride: stride(5.25) }
+    case 'drink':
+    case 'eat':
+    case 'bandage':
+      return { action: { name: id, phase: phase(duration[id]) } }
+    default:
+      return { motion: fieldPose(id, phase(actionTime[id])) }
+  }
+}
+
 // Use the same mesh and skeleton as the world. This small, transparent viewport
 // works with either renderer and never needs a second WebGL context.
 export class Character {
   private yaw = -0.51
   private close = false
+  private sample: Sample = 'idle'
+  private began = 0
   private raster?: Raster
   private elapsed = 0
   private frame = 0
@@ -66,6 +115,7 @@ export class Character {
     return `<div class="character-sheet"><section class="profile">
       <div class="model-studio">
         <canvas aria-label="${tr('幸存者三维模型，左右拖动可旋转')}"></canvas>
+        <label class="model-action">${icon('play', 13)}<select aria-label="${tr('动作预览')}">${(Object.keys(samples) as Sample[]).map((id) => `<option value="${id}" ${this.sample === id ? 'selected' : ''}>${tr(samples[id])}</option>`).join('')}</select></label>
         <button class="focus-model" aria-pressed="${this.close}">${icon('aim', 15)}<span>${this.close ? tr('全身') : tr('近看')}</span></button>
         <div class="rotate-model"><button aria-label="${tr('向左旋转')}">${icon('arrow', 17)}</button><span>${tr('拖动旋转')}</span><button aria-label="${tr('向右旋转')}">${icon('arrow', 17)}</button></div>
       </div>
@@ -95,6 +145,7 @@ export class Character {
       }
       if (!dirty && still) return
       dirty = false
+      const sample = preview(this.sample, this.elapsed - this.began, still)
       actor.pose({
         x: 0,
         z: 0,
@@ -110,11 +161,29 @@ export class Character {
         hp: g.p.hp,
         energy: g.p.energy,
         time: still ? 0 : this.elapsed,
+        ...sample,
       })
-      const zoom = this.close ? Math.min(w / 0.82, h / 0.97) : Math.min(w / 1.37, h / 2.56)
-      raster.portrait(actor.root, pixels, zoom, this.close ? 1.839 : 1.136)
+      const close = this.close
+      const active = this.sample !== 'idle'
+      const kneel = sample.motion?.kneel ?? 0
+      const height = sample.crouch ? 1.49 : 1.839 - 0.482 * kneel
+      const zoom = close
+        ? Math.min(w / (active ? 1.16 : 0.82), h / (active ? 1.34 : 0.97))
+        : Math.min(w / (active ? 1.98 : 1.37), h / (this.sample === 'wake' ? 2.89 : 2.56))
+      raster.portrait(actor.root, pixels, zoom, close ? height : this.sample === 'wake' ? 1.287 : 1.136)
       ctx.putImageData(img, 0, 0)
     })
+    const picker = studio.querySelector('select')!
+    picker.onkeydown = (e) => {
+      if (e.code !== 'Escape') e.stopPropagation()
+    }
+    picker.onchange = () => {
+      this.sample = picker.value as Sample
+      this.began = this.elapsed
+      dirty = true
+      draw()
+      picker.blur()
+    }
     const rotate = (delta: number) => {
       this.yaw += delta
       dirty = true

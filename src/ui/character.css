@@ -351,3 +351,47 @@
     height: 31px;
   }
 }
+
+.model-action {
+  position: absolute;
+  top: 9px;
+  left: 8px;
+  display: flex;
+  align-items: center;
+  color: #f8cf81;
+}
+.model-action svg {
+  position: absolute;
+  left: 10px;
+  pointer-events: none;
+}
+.model-action select {
+  appearance: none;
+  padding: 0 22px 0 29px;
+  color: var(--paper);
+  background: #121710d6;
+  border: 1px solid #eedaac42;
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  height: 33px;
+}
+.model-action::after {
+  content: '';
+  position: absolute;
+  right: 10px;
+  width: 5px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg) translateY(-1px);
+  pointer-events: none;
+}
+.model-action option {
+  background: #232a22;
+  color: #f7e6bf;
+}
+.model-action select:is(:hover, :focus-visible) {
+  border-color: var(--gold);
+}

@@ -1,3 +1,4 @@
+import { Angler, type LineState } from '../render/angling'
 import { format, tr, message } from './language'
 import './outdoors.css'
 import { campTabs, farmPanel } from './camp'
@@ -90,9 +91,29 @@ export function kitchen(g: Game, site: Site, build: boolean) {
 
 export class Fishing {
   private cast?: Cast
+  private angler?: Angler
+  private elapsed = 0
+  private gap = 0
+  private time = 0
+  private state: LineState = 'ready'
+  private still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  attach(canvas: HTMLCanvasElement, g: Game) {
+    this.angler = new Angler(canvas, g.p)
+    this.draw()
+  }
+  detach() {
+    this.angler?.dispose()
+    this.angler = undefined
+  }
+  private draw() {
+    const bite = !!this.cast && !this.cast.over && this.cast.inZone
+    this.angler?.draw(this.state, this.still ? 2.49 : this.elapsed, this.still ? 0 : this.time, bite)
+  }
   private slow = matchMedia('(prefers-reduced-motion: reduce)').matches
   private missed = false
   reset() {
+    this.elapsed = this.time = this.gap = 0
+    this.state = 'ready'
     this.cast = undefined
     this.missed = false
   }
@@ -101,15 +122,28 @@ export class Fishing {
   }
   input(g: Game, s: Site) {
     if (this.cast?.landed) return
-    if (this.cast && !this.cast.over) this.missed = !g.reel(s, this.cast)
-    else {
+    this.elapsed = 0
+    if (this.cast && !this.cast.over) {
+      this.missed = !g.reel(s, this.cast)
+      this.state = this.cast.landed ? 'land' : this.cast.over ? 'escape' : this.missed ? 'miss' : 'hook'
+    } else {
+      this.state = 'cast'
       this.missed = false
       this.cast = g.beginFishing(s, this.slow)
     }
   }
   update(dt: number, root: HTMLElement) {
+    this.elapsed += dt
+    this.time += dt
+    this.gap += dt
+    const active = this.cast && !this.cast.over
+    const before = this.cast?.inZone
+    if (active) this.cast!.update(dt)
+    if ((!this.still && this.gap >= 1 / 24) || before !== this.cast?.inZone) {
+      this.draw()
+      this.gap = 0
+    }
     if (!this.cast || this.cast.over) return
-    this.cast.update(dt)
     const meter = root.querySelector<HTMLElement>('.strike')
     if (!meter) return
     meter.style.setProperty('--cursor', 100 * this.cast.cursor + '%')
@@ -141,8 +175,8 @@ export class Fishing {
         ? ''
         : `<button data-action="reel" class="action primary">${keycap('E')}${active ? (c.hits ? tr('收线') : tr('提竿')) : failed ? tr('再抛一次') : tr('抛竿')}</button>`
     return `<div class="lake-view ${active ? 'casting' : ''}">
+      <canvas aria-hidden="true"></canvas>
       <h2>${icon('fish', 22)}${tr(s.label)}</h2>
-      ${active ? '<span class="float"><i></i></span>' : ''}
       <div><span>${own ? tr('自带野钓竿 · 范围加宽') : tr('借用旧渔具')}</span><span>${tr('最长纪录')}　${g.state.outdoors.longest ? g.state.outdoors.longest + ' cm' : '—'}</span></div></div>
       <div class="fishing-controls">${active ? '' : lampPrompt(g, s)}<div class="cast-info" aria-live="polite">${info}</div>
       <div class="line"><button class="action" data-action="close">${active ? tr('放弃') : tr('离开')}</button>

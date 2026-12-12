@@ -7,6 +7,7 @@ import { dishes } from '../game/outdoors'
 import type { Game } from '../game/simulation'
 import type { Site } from '../game/world'
 import { Actor, rigFor } from '../render/actor'
+import { envelope } from '../render/motion'
 import { KEEPER } from '../render/keeper'
 import { Raster, layer } from '../render/raster'
 import { icon, sprite, type Icon } from './icons'
@@ -97,6 +98,7 @@ export class KeeperPortrait {
   private paint?: (time: number, nod: number) => void
   private elapsed = 0
   private response = 0
+  private lineTime = 0
   private gap = 0
 
   attach(canvas: HTMLCanvasElement) {
@@ -106,7 +108,12 @@ export class KeeperPortrait {
     const image = ctx.createImageData(w, h),
       raster = new Raster()
     const pixels = layer(w, h, new Uint32Array(image.data.buffer))
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
     const draw = (time: number, nod: number) => {
+      const u = this.lineTime
+      const phrase = still ? 0 : envelope(u, 0.14, 0.34, 1.27, 1.41) + envelope(u, 1.65, 1.9, 3.39, 3.62)
+      const emphasis = still ? 0 : envelope(u, 0.39, 0.944, 1.822, 2.734)
+      const speaks = phrase * (0.463 + 0.26 * Math.cos(23 * u) + 0.18 * Math.cos(13 * u))
       actor.pose({
         x: 0,
         z: 0,
@@ -118,24 +125,39 @@ export class KeeperPortrait {
         hurt: 0,
         time,
         nod,
+        motion: {
+          speak: speaks,
+          twist: -0.11 * emphasis,
+          look: -0.151 - 0.107 * emphasis,
+          tilt: -0.059 * phrase,
+          pitch: 0.036 * phrase * Math.cos(6.916 * u),
+          right: {
+            at: [-0.164 + 0.078 * emphasis, 0.424 + 0.034 * Math.cos(5.492 * u), 0.285],
+            weight: emphasis,
+            chest: true,
+          },
+        },
       })
       raster.portrait(actor.root, pixels, h / 1.12, 1.686)
       ctx.putImageData(image, 0, 0)
     }
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-    this.response = 0
+    this.lineTime = this.response = 0
     draw(still ? 0 : this.elapsed, 0)
     if (!still) {
       this.paint = draw
       const ask = canvas.closest('.panel')?.querySelector('details')
       if (ask)
         ask.ontoggle = () => {
-          if (ask.open) this.response = 0.68
+          if (ask.open) {
+            this.response = 0.68
+            this.lineTime = 0
+          }
         }
     }
   }
   update(dt: number) {
     if (!this.paint) return
+    this.lineTime += dt
     this.elapsed += dt
     this.gap += dt
     this.response = Math.max(0, this.response - dt)

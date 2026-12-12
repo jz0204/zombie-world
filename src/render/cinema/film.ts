@@ -198,7 +198,9 @@ export class Film {
   private plane?: Plane
   private previousWidth = 0
   private previousHeight = 0
-  private interval = 1 / 30
+  private next = 0
+  private quality = 1
+  private slowFrames = 0
   private tx?: { start: number; duration: number }
   private art: HTMLElement
   private back: HTMLCanvasElement
@@ -247,14 +249,34 @@ export class Film {
       this.last = -Infinity
     }
     const { width: w, height: h } = c.canvas
-    if ((still && this.last !== -Infinity) || (t >= this.last && t - this.last < this.interval - 0.001)) return
+    if (still && this.last !== -Infinity) return
+    if (this.last === -Infinity || t < this.last) this.next = t
+    if (t < this.next - 0.001) return
+    // Keep the 30 Hz cadence on 60, 90 and 120 Hz panels. A long draw
+    // already used the frame budget, so never wait an extra frame for it.
+    this.next = Math.max(this.next + 1 / 30, t + 1 / 60)
     this.last = t
     c.clearRect(0, 0, w, h)
     if (sequence) {
       const start = performance.now()
-      const frame = sequence.draw(t, w, h)
-      spill(c, w, h, image, t, frame)
-      this.interval = clamp(this.interval * 0.92 + (performance.now() - start) * 0.000097, 1 / 30, 1 / 15)
+      const scale = still ? 1 : this.quality
+      const iw = Math.max(1, Math.round(w * scale)),
+        ih = Math.max(1, Math.round(h * scale))
+      const frame = sequence.draw(t, iw, ih)
+      c.save()
+      c.scale(w / iw, h / ih)
+      spill(c, iw, ih, image, t, frame)
+      c.restore()
+      // Ignore isolated stalls (first frame, garbage collection, resizing).
+      // Only the expensive articulated layer changes, for this shot alone.
+      const cost = performance.now() - start
+      if (!still && this.quality > 0.65 && iw * ih > 215000) {
+        this.slowFrames = Math.max(0, this.slowFrames + (cost > 26 ? 1 : -1))
+        if (this.slowFrames >= 6) {
+          this.quality = Math.max(0.64, this.quality * 0.8)
+          this.slowFrames = 0
+        }
+      }
     } else if (!still && this.plane) {
       const tx = this.tx ? ease(this.tx.duration + 0.12, this.tx.duration, t - this.tx.start) : 0
       illustration(c, image, this.plane, t, tx)
