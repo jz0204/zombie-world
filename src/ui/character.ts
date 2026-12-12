@@ -1,5 +1,5 @@
 import './character.css'
-import { jackets } from '../game/appearance'
+import { jackets, canWear } from '../game/appearance'
 import type { Game } from '../game/simulation'
 import { abilities, fields, MAX_LEVEL, rank, thresholds, type Ability } from '../game/skills'
 import { Actor, rigFor } from '../render/actor'
@@ -55,6 +55,7 @@ export class Character {
   private model?: Actor
   html(g: Game) {
     const colors = jackets
+      .filter((_, id) => canWear(id, g.state.keeper.returned))
       .map(
         ({ name, color }, id) =>
           `<button data-action="jacket:${id}" style="--dye:#${color.toString(16).padStart(6, '0')}" aria-label="${name}" title="${name}" aria-pressed="${id === g.p.jacket}">

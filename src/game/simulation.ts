@@ -17,7 +17,8 @@ import {
 import { collide, dryLand, type World, type Site } from './world'
 import { Cast, meals, fishRenewal, greensRenewal, type Dish } from './outdoors'
 import { abilities, canTrain, points, rank, xpAwards, type Ability } from './skills'
-import { jackets } from './appearance'
+import { canWear } from './appearance'
+import { trades, tradeError, type Trade, hasLamp, lampsNeeded, lakeTask } from './keeper'
 import { route } from './path'
 
 export const SIGNAL_TIME = 60
@@ -106,7 +107,7 @@ export class Game {
     return true
   }
   setJacket(id: number) {
-    if (this.dead || !Number.isInteger(id) || !jackets[id] || this.p.jacket === id) return
+    if (this.dead || !canWear(id, this.state.keeper.returned) || this.p.jacket === id) return
     this.p.jacket = id
     this.sound('switch')
     this.save()
@@ -229,6 +230,9 @@ export class Game {
         this.save()
         break
       }
+      case 'keeper':
+        this.events.push({ type: 'keeper', site })
+        break
       case 'fish':
         this.events.push({ type: 'fish', site })
         break
@@ -456,6 +460,66 @@ export class Game {
         return false
     }
     change(this.bag, id, -1)
+    this.save()
+    return true
+  }
+  get lakeTask() {
+    return lakeTask(this.world, this.state.keeper, this.p)
+  }
+  private get withKeeper() {
+    return !this.dead && this.interactables.includes(this.site('keeper')!)
+  }
+  private lakeProgress(message: string, xp: number) {
+    this.log(message)
+    this.gainExperience(xp)
+    this.sound('good')
+    this.save()
+  }
+  acceptErrand() {
+    const k = this.state.keeper
+    if (!this.withKeeper || k.accepted) return false
+    k.accepted = true
+    this.lakeProgress('答应林岚，带一份热饭回湖边小屋', 0)
+    return true
+  }
+  deliverMeal(id: Dish) {
+    const k = this.state.keeper
+    if (!this.withKeeper || !k.accepted || k.gift || !Object.hasOwn(meals, id) || !this.bag[id]) return false
+    change(this.bag, id, -1)
+    k.gift = id
+    this.lakeProgress('把' + items[id].name + '交给林岚，解锁物资交换', 12)
+    return true
+  }
+  lightLamp(site: Site) {
+    const k = this.state.keeper
+    if (this.dead || !k.gift || !hasLamp(site) || k.lit.includes(site.id) || !this.interactables.includes(site))
+      return false
+    k.lit.push(site.id)
+    this.note(site.label + '的引路灯亮了')
+    this.lakeProgress('点亮' + site.label + '的引路灯', 6)
+    return true
+  }
+  collectJacket() {
+    const k = this.state.keeper
+    if (!this.withKeeper || k.returned || k.lit.length < lampsNeeded) return false
+    k.returned = true
+    this.lakeProgress('湖畔留灯完成，收到了林岚的巡湖外套', 16)
+    this.note('解锁巡湖青外套  ·  在人物页换装')
+    return true
+  }
+  tradeIssue(id: Trade) {
+    return tradeError(this.state.keeper, this.bag, this.limit, this.day, id)
+  }
+  barter(id: Trade) {
+    if (!this.withKeeper || this.tradeIssue(id)) return false
+    const { cost, receive } = trades[id]
+    for (const item of contents(cost)) change(this.bag, item, -count(cost, item))
+    for (const item of contents(receive)) {
+      change(this.bag, item, count(receive, item))
+      this.note(items[item].name + ' +' + count(receive, item), false, items[item].icon)
+    }
+    this.state.keeper.lastTrade[id] = this.day
+    this.sound('bag')
     this.save()
     return true
   }

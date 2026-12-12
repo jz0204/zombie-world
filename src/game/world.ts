@@ -48,6 +48,7 @@ export type PropType =
   | 'graves'
   | 'boat'
   | 'pier'
+  | 'lookout'
   | 'wreck'
   | 'table'
   | 'cabinet'
@@ -79,7 +80,7 @@ export type Site = Point & {
   id: string
   label: string
   radius: number
-  kind: 'loot' | 'bed' | 'well' | 'tower' | 'camp' | 'gate' | 'fish' | 'gather'
+  kind: 'loot' | 'bed' | 'well' | 'tower' | 'camp' | 'gate' | 'fish' | 'gather' | 'keeper'
   stock: Bag
   room?: number
   height?: number
@@ -165,6 +166,7 @@ export class World {
   solids = new Grid<Bounds>()
   spawns: EnemySpawn[] = []
   piers: Prop[] = []
+  readonly lookout: Prop
   patches: Site[] = []
   landmarks: Landmark[] = []
   random = new Random(38101)
@@ -178,6 +180,12 @@ export class World {
     this.furnish()
     this.infected()
     this.fishingAndForage()
+    const stand = this.prop('lookout', -89.43, 127.06, -0.29)
+    this.lookout = stand
+    const desk = offset(stand, stand.yaw, 1.03)
+    this.block(stand.x, stand.z, 0.61, 0.56, stand.yaw)
+    this.block(desk.x, desk.z, 2.04, 0.67, stand.yaw)
+    this.site(stand, '守湖人林岚', {}, 2.78, 'keeper', 'keeper')
   }
 
   // Add new locations last to keep every generated loot id and enemy spawn stable.
@@ -240,14 +248,25 @@ export class World {
         const v = turn(clamp(local.x, -1.1, 1.1), Math.min(local.z, 5.84), pier.yaw)
         p.x = pier.x + v.x
         p.z = pier.z + v.z
-      } else {
-        p.x = oldX
-        p.z = oldZ
+        if (this.free(p, r)) return
+      } else if (dryLand(oldX, oldZ)) {
+        // Keep the tangential component on the curved shoreline. Rejecting the
+        // entire step could strand a walker just centimetres from a deck.
+        const inner = dist2(p, lake) <= 27 * 27
+        const cx = inner ? lake.x : 0,
+          cz = inner ? lake.z : 0
+        const stretch = (inner ? 27.0001 : SHORE - 1.0001) / Math.max(0.001, Math.hypot(p.x - cx, p.z - cz))
+        p.x = cx + (p.x - cx) * stretch
+        p.z = cz + (p.z - cz) * stretch
+        if (this.free(p, r)) return
       }
+      p.x = oldX
+      p.z = oldZ
     }
   }
   pathClear(a: Point, b: Point, r = 0.3, onlyWall = false) {
-    const n = Math.ceil(distance(a, b) / 0.29)
+    const nearWater = !onlyWall && (dist2(b, lake) < 34 * 34 || sq(b.x) + sq(b.z) > sq(SHORE - 7))
+    const n = Math.ceil(distance(a, b) / (nearWater ? 0.083 : 0.29))
     const p = { x: a.x, z: a.z }
     for (let i = 1; i < n; i++) {
       p.x += (b.x - a.x) / n
@@ -594,10 +613,7 @@ export class World {
     this.house('lodge', -44, -121, 10.2, 8)
     this.prop('boat', -80, 59.4, 0.17)
     this.prop('boat', -61.6, 94, 1.4)
-    this.landmarks.push(
-      { x: -130, z: -12, name: '农场仓库', icon: 'home' },
-      { x: -93, z: 122, name: '湖边小屋', icon: 'home' },
-    )
+    this.landmarks.push({ x: -130, z: -12, name: '农场仓库', icon: 'home' })
   }
   private streets() {
     const rng = this.random

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Geo, type V } from './geometry'
+import { KEEPER, keeperHead, keeperTorso } from './keeper'
 import { faceModel } from './faces'
 import { armParts, bedroll, legParts, outfit, radio, torso, travelRod } from './wardrobe'
 import { footstep, hipLimit, solveLeg, shinLength, thighLength } from './gait'
@@ -40,10 +41,11 @@ export function makeRig(skinId: number, jacket = 0) {
   return {
     skinId,
     jacket,
-    torso: torso(clothes),
-    head: faceModel(skinId),
+    torso: skinId === KEEPER ? keeperTorso() : torso(clothes),
+    head: skinId === KEEPER ? keeperHead() : faceModel(skinId),
     limbs: [-1, 1].map((s) => ({ ...legParts(clothes, s), ...armParts(clothes, s) })),
-    gear: skinId < 0 ? { tool: equippedProp(), pack: bedroll(), radio: radio(), rod: travelRod() } : undefined,
+    gear:
+      skinId === -1 ? { tool: equippedProp(), pack: bedroll(), radio: radio(), rod: travelRod() } : undefined,
   }
 }
 export type Rig = ReturnType<typeof makeRig>
@@ -52,7 +54,7 @@ export type Rig = ReturnType<typeof makeRig>
 // of the same type only costs a few transform nodes, not a new mesh build.
 const rigs = new Map<number, Rig>()
 export function rigFor(skinId: number, jacket = 0) {
-  const key = skinId < 0 ? -jacket - 1 : skinId
+  const key = skinId === -1 ? -jacket - 3 : skinId
   if (!rigs.has(key)) rigs.set(key, makeRig(skinId, jacket))
   return rigs.get(key)!
 }
@@ -94,13 +96,14 @@ export class Actor {
   ) {
     const join = (parent: T.Object3D, geo: T.BufferGeometry, ...v: V) => {
       const part = new T.Mesh(geo, this.mat)
-      part.userData.survivor = hero
+      part.userData.survivor = rig.skinId === -1
       part.userData.dynamic = true
       part.castShadow = part.receiveShadow = true
       parent.add(part)
       part.position.set(...v)
       return part
     }
+    if (rig.skinId === KEEPER) this.root.scale.set(0.89, 0.962, 0.943)
     if (!hero) this.root.scale.set(...(builds[rig.skinId] as V))
     this.root.add(this.hips)
     this.body = join(this.root, rig.torso, 0, 1.1, 0)
@@ -224,6 +227,10 @@ export class Actor {
           s * (0.237 + 0.093 * breath + 0.1 * wave),
         )
         this.forearms[i].rotation.set(-0.407 - 0.134 * s - hit * 0.231, -s * 0.06, s * 0.085)
+      }
+      if (id === KEEPER) {
+        this.arms[i].rotation.set(i === 0 ? 0.12 : 0.17, 0.035 * s, 0.209 * s + 0.016 * breath)
+        this.forearms[i].rotation.set(i === 0 ? -1.06 + 0.042 * breath : -0.46, 0.11 * s, -s * 0.52)
       }
       if (p.down) {
         this.arms[i].rotation.x *= 1 - p.down

@@ -1,7 +1,8 @@
 import { Random, TAU, seedAt } from '../game/math'
 import type { Prop } from '../game/world'
 import { Geo, tint, type V } from './geometry'
-import { kettle, pier, wildGreens } from './lakeside'
+import { hasLamp } from '../game/keeper'
+import { kettle, pier, wildGreens, lookout } from './lakeside'
 import { vehicle } from './vehicle'
 import { plant } from './nature'
 import { labels } from './atlas'
@@ -19,7 +20,10 @@ export function propGeometry(g: Geo, p: Prop) {
   const both = [-1, 1]
   switch (t) {
     case 'pier':
-      pier(g, r)
+      pier(g, r, !!p.site && hasLamp(p.site))
+      break
+    case 'lookout':
+      lookout(g)
       break
     case 'tree':
     case 'bush':

@@ -1,12 +1,13 @@
 import * as T from 'three'
 import { Software, softwarePreferred } from './software'
-import { clamp, distance, type Point } from '../game/math'
+import { angleDelta, angleTo, clamp, distance, type Point } from '../game/math'
 import { type World } from '../game/world'
 import { board, texture } from './atlas'
 import { Geo } from './geometry'
 import { Stage, visibility, eye, elevation, right, sunlight, focus } from './stage'
 import type { Game } from '../game/simulation'
 import { barricade, campModel, propGeometry } from './props'
+import { KEEPER } from './keeper'
 import { Actor, rigFor, type Pose } from './actor'
 
 export type MobPose = Pose & { id: number; skin: number }
@@ -59,6 +60,8 @@ export class View {
   private shadeMat = blobMaterial()
   private blobGeo = new T.PlaneGeometry(1.62, 1.16)
   private survivor: Char
+  private keeper?: Char
+  private keeperYaw: number
   private characters = new Map<number, Char>()
   private focus = pointer()
   private stage?: Stage
@@ -80,6 +83,7 @@ export class View {
     canvas: HTMLCanvasElement,
     private world: World,
   ) {
+    this.keeperYaw = world.lookout.yaw
     if (softwarePreferred()) this.cpu = new Software(canvas)
     else {
       this.renderer = new T.WebGLRenderer({
@@ -105,7 +109,7 @@ export class View {
     this.resize()
   }
   private spawn(skin: number, jacket = 0) {
-    const actor = new Actor(rigFor(skin, jacket), skin === -1)
+    const actor = new Actor(rigFor(skin, jacket), skin < 0)
     const blob = new T.Mesh(this.blobGeo, this.shadeMat)
     blob.rotation.x = -Math.PI / 2
     actor.root.traverse((n) => (n.userData.dynamic = true))
@@ -153,7 +157,7 @@ export class View {
       z: this.center.z + side * right.z + dist * eye.z,
     }
   }
-  private updateCharacters(frame: Frame) {
+  private updateCharacters(frame: Frame, dt: number) {
     const update = (c: Char, p: Pose) => {
       c.actor.pose(p)
       c.blob.position.set(p.x, 0.087, p.z)
@@ -165,6 +169,28 @@ export class View {
       this.survivor = this.spawn(-1, p.jacket)
     }
     update(this.survivor, p)
+    const npc = this.world.lookout
+    const range = distance(npc, p)
+    if (range < 32) {
+      const keeper = (this.keeper ??= this.spawn(KEEPER))
+      keeper.actor.root.visible = keeper.blob.visible = true
+      const heading =
+        range < 5.5 ? npc.yaw + clamp(angleDelta(angleTo(npc, p) - npc.yaw), -1.25, 1.25) : npc.yaw
+      this.keeperYaw += angleDelta(heading - this.keeperYaw) * Math.min(1, dt * 4.3)
+      update(keeper, {
+        x: npc.x,
+        z: npc.z,
+        time: p.time + 0.4,
+        walk: 0,
+        swing: 0,
+        down: 0,
+        stride: 0,
+        hurt: 0,
+        yaw: this.keeperYaw,
+      })
+    } else if (this.keeper) {
+      this.keeper.actor.root.visible = this.keeper.blob.visible = false
+    }
     this.focus.position.set(p.x, 0.093, p.z)
     this.focus.rotation.y = p.yaw
     const use = new Set<number>()
@@ -253,7 +279,7 @@ export class View {
       sun.target.position.set(x, 0, z)
       this.shadowAt = this.center
     }
-    this.updateCharacters(frame)
+    this.updateCharacters(frame, dt)
     this.renderer?.render(this.scene, this.camera)
     this.cpu?.render(this.scene, this.center, this.sx, cut)
   }

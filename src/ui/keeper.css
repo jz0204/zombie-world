@@ -1,0 +1,289 @@
+.panel-keeper {
+  width: min(94vw, 624px);
+}
+.conversation {
+  display: grid;
+  grid-template-columns: 176px 1fr;
+  column-gap: 23px;
+  align-items: start;
+}
+.lake-portrait {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #d4ca9857;
+  border-radius: 5px;
+  background:
+    linear-gradient(170deg, #f7ca6221, #263e35aa 90%),
+    radial-gradient(ellipse at 50% 45%, transparent, #0d1a17a1),
+    url('./mirrorlake.webp') 73% top / auto 100%;
+}
+.lake-portrait canvas {
+  width: 100%;
+  display: block;
+  filter: drop-shadow(2px 2px 5px #0a141299);
+}
+.speech > small:first-child {
+  color: var(--gold);
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+.speech h2 {
+  font-size: 26px;
+  margin: 2px 0;
+}
+.speech p {
+  line-height: 1.72;
+  margin: 6px 0;
+  color: #e0dbcb;
+}
+.speech > div {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 15px;
+}
+.speech .serve {
+  font-size: 13px;
+  padding: 0 12px;
+}
+.speech .serve .art {
+  width: 29px;
+}
+.track-lake,
+.ask summary,
+.barter > div,
+.barter h3,
+.barter span,
+.lake-task > div,
+.lamp-prompt,
+.lamp-prompt span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.track-lake {
+  border-radius: 4px;
+  border: 1px solid #75ded54a;
+  background: #31625c45;
+  min-height: 37px;
+  padding: 4px 12px;
+  color: #9be3de;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.track-lake:hover {
+  background: #346058c4;
+}
+.panel-keeper .line .action {
+  flex: 0 0 124px;
+}
+.ask {
+  background: #272d268a;
+  margin-top: 15px;
+  border-radius: 4px;
+  padding: 6px 13px;
+  border: 1px solid #d4ca983b;
+}
+.ask summary {
+  list-style: none;
+  min-height: 29px;
+  font-size: 14px;
+  justify-content: space-between;
+  cursor: pointer;
+  color: #e5d2ac;
+}
+.ask[open] .i-hide {
+  transform: rotate(180deg);
+}
+.ask summary::-webkit-details-marker {
+  display: none;
+}
+.barter {
+  margin: 15px 0 0;
+}
+.barter h3,
+.lake-task > div,
+.lamp-prompt {
+  justify-content: space-between;
+}
+.barter h3 {
+  margin-bottom: 9px;
+}
+.barter > div {
+  padding: 7px 0;
+  border-bottom: 1px solid #979b7e38;
+}
+.barter > div > span {
+  flex: 1;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.barter .art {
+  width: 37px;
+  flex-shrink: 0;
+}
+.barter button {
+  min-width: 84px;
+  height: 37px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+.barter .i-arrow {
+  margin-right: 9px;
+  color: var(--ash);
+}
+.barter button:enabled {
+  color: var(--gold);
+  border-color: #cfad705b;
+  background: #58482656;
+}
+.lake-task {
+  margin-bottom: 16px;
+  border: 1px solid #dab37250;
+  background: linear-gradient(100deg, #85623438, #2b3427);
+  padding: 12px 14px;
+  border-radius: 4px;
+}
+.lake-task .i-lantern,
+.lamp-prompt {
+  color: var(--gold);
+}
+.lake-task .i-check {
+  color: #b2d68c;
+}
+.panel-journal .lake-task h3 {
+  font-size: 16px;
+  gap: 7px;
+}
+.lake-task .track-lake {
+  width: 100%;
+  justify-content: center;
+}
+.lake-task > div small {
+  white-space: nowrap;
+}
+.panel .lake-task p {
+  font-size: 13px;
+  margin: 5px 0 9px;
+}
+.lamp-prompt {
+  border-bottom: 1px solid #bfb39449;
+  padding: 0 0 12px;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+.lamp-prompt button {
+  height: 36px;
+  font-size: 13px;
+}
+@media (max-width: 600px) {
+  .conversation {
+    grid-template-columns: 110px 1fr;
+    gap: 14px;
+    align-items: center;
+  }
+  .panel-keeper .close {
+    position: sticky;
+    float: right;
+  }
+  .speech {
+    display: contents;
+  }
+  .speech > small:first-child {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    margin-bottom: 36px;
+  }
+  .speech h2 {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    margin-top: 21px;
+  }
+  .speech p,
+  .speech > small,
+  .speech > div {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+  .speech p {
+    font-size: 14px;
+  }
+  .conversation {
+    row-gap: 9px;
+  }
+  .barter > div,
+  .barter span {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .barter .art {
+    width: 27px;
+  }
+  .barter > div > span {
+    font-size: 12px;
+  }
+  .barter .i-arrow {
+    margin: 0;
+    width: 13px;
+  }
+  .barter button {
+    padding: 0 3px;
+    min-width: 61px;
+    font-size: 12px;
+  }
+  .panel-keeper .line:last-child {
+    margin-top: 14px;
+  }
+  .lamp-prompt {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .lamp-prompt span {
+    gap: 4px;
+  }
+  .lamp-prompt button {
+    gap: 4px;
+    font-size: 12px;
+    padding: 2px 7px;
+  }
+  .wardrobe:has(button:nth-of-type(5)) button {
+    width: 29px;
+    height: 29px;
+  }
+}
+@media (max-width: 359px) {
+  .barter .art {
+    display: none;
+  }
+  .wardrobe:has(button:nth-of-type(5)) b span {
+    display: block;
+    margin-left: 0;
+  }
+}
+@media (max-height: 460px) and (min-width: 600px) {
+  .conversation {
+    grid-template-columns: 128px 1fr;
+  }
+  .speech h2 {
+    font-size: 20px;
+  }
+  .speech p {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .speech > div {
+    margin-top: 8px;
+  }
+  .panel-keeper .line:last-child {
+    margin-top: 9px;
+  }
+  .speech .action {
+    height: 37px;
+  }
+  .lamp-prompt {
+    padding-bottom: 6px;
+    margin-bottom: 6px;
+  }
+}

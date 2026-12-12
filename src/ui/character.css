@@ -92,6 +92,9 @@
   padding-top: 12px;
   gap: 9px;
 }
+.wardrobe:has(button:nth-of-type(5)) {
+  gap: 8px;
+}
 .wardrobe b {
   flex: 1;
   font-size: 15px;

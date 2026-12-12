@@ -1,4 +1,6 @@
 import { canDrop, contents, count, items, recipes, type Item } from '../game/items'
+import { isTrade } from '../game/keeper'
+import { keeperPanel, paintKeeper, lakeEntry } from './keeper'
 import { dishes, isDish } from '../game/outdoors'
 import { Fishing, fieldGuide, kitchen, trackResource } from './outdoors'
 import { clues, deliveries, foundClues, mailCount, summary } from '../game/story'
@@ -19,6 +21,7 @@ export type Page =
   | 'pause'
   | 'sleep'
   | 'fish'
+  | 'keeper'
   | 'gate'
   | 'radio'
   | 'help'
@@ -252,7 +255,7 @@ export class Panels {
           '',
         )}</div><div class="line journal-links">${action('prologue', '重温序章', 'film')}${state.won ? action('ending', '重温终章', 'film') : ''}${action('map', '查看地图', 'map', 'primary')}</div>${fieldGuide(this.g)}${mailbox}</section>
       <aside>
-      <h3>沿途线索<small>${found.length} / ${clues.length}</small></h3>
+      ${lakeEntry(this.g)}<h3>沿途线索<small>${found.length} / ${clues.length}</small></h3>
       <div class="archive">${cards}</div>
       <h3>生存记录</h3><div class="log">${state.history.map((i) => '<p>' + i + '</p>').join('') || '<p>第 1 天  16:20   抵达松溪镇</p>'}</div>
       <details class="survival-tips"><summary>生存贴士${icon('hide', 16)}</summary><p>木料堆和碎布可用来制作营火。在室外放置后，可以烹饪或休息 8 小时。</p><p>在住宅门口互动，可用木材和零件加固入口。在背包中存放的物品会留在原地。</p><p>放大地图寻找水井，可以打水。</p></details></aside></div>${this.stats()}`
@@ -307,6 +310,8 @@ export class Panels {
         ${error ? '<p class="lack">' + error + '</p>' : ''}
         <div class="line">${action('close', '返回')}${error ? '' : action('wall', hp ? '拆除路障' : '加固入口', 'craft', 'primary')}</div>`
       }
+      case 'keeper':
+        return keeperPanel(g)
       case 'fish':
         return this.fishing.html(g, this.site!)
       case 'sleep':
@@ -346,6 +351,7 @@ export class Panels {
     this.overlay.hidden = false
     this.overlay.innerHTML = `<div class="panel ${nav ? 'wide' : ''} panel-${page}" role="dialog" aria-modal="true">${top}${page !== 'dead' ? close : ''}<div class="panel-body">${this.content(page)}</div></div>`
     if (scroll) this.overlay.querySelector('.panel')!.scrollTop = scroll
+    if (page === 'keeper') paintKeeper(this.overlay.querySelector('canvas')!)
     if (page === 'character') this.character.attach(this.g, this.overlay)
     if (page === 'map') this.hud.map.attach($('#bigmap'))
   }
@@ -358,6 +364,29 @@ export class Panels {
     )
       return false
     switch (actionName) {
+      case 'track-lake': {
+        const { target } = g.lakeTask
+        g.state.mark = { x: target.x, z: target.z }
+        g.save()
+        g.note('已标记' + target.label + '  ·  跟随蓝色路标')
+        this.hide()
+        break
+      }
+      case 'light-lamp':
+        if (this.page === 'fish' && this.site) g.lightLamp(this.site)
+        break
+      case 'accept':
+        if (this.page === 'keeper') g.acceptErrand()
+        break
+      case 'deliver':
+        if (this.page === 'keeper' && isDish(arg)) g.deliverMeal(arg)
+        break
+      case 'collect-jacket':
+        if (this.page === 'keeper') g.collectJacket()
+        break
+      case 'barter':
+        if (this.page === 'keeper' && value && isTrade(value)) g.barter(value)
+        break
       case 'track':
         if (value && trackResource(g, value)) this.hide()
         break

@@ -5,6 +5,7 @@ import { distance } from '../game/math'
 import type { Game } from '../game/simulation'
 import type { Site } from '../game/world'
 import { icon, sprite, type Icon } from './icons'
+import { lampPrompt } from './keeper'
 import { keycap } from './hud'
 
 const places = {
@@ -137,7 +138,7 @@ export class Fishing {
       <h2>${icon('fish', 22)}${s.label}</h2>
       ${active ? '<span class="float"><i></i></span>' : ''}
       <div><span>${own ? '自带野钓竿 · 范围加宽' : '借用旧渔具'}</span><span>最长纪录　${g.state.outdoors.longest ? g.state.outdoors.longest + ' cm' : '—'}</span></div></div>
-      <div class="fishing-controls"><div class="cast-info" aria-live="polite">${info}</div>
+      <div class="fishing-controls">${active ? '' : lampPrompt(g, s)}<div class="cast-info" aria-live="polite">${info}</div>
       <div class="line"><button class="action" data-action="close">${active ? '放弃' : '离开'}</button>
       ${landed ? (g.camps.length ? directions(g, ['camp']) : '<button class="action primary" data-action="fire-recipe">制作营火</button>') : reason ? (g.renewIn(s) ? directions(g, ['fish']) : '<button class="action" data-action="bag">打开背包</button>') : button}</div></div>`
   }

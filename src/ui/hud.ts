@@ -209,6 +209,7 @@ export class Hud {
           bed: '休息 · ',
           camp: '烹饪或休息 · ',
           fish: '垂钓 · ',
+          keeper: '交谈 · ',
           gate: '查看',
           well: '使用',
           tower: '使用',

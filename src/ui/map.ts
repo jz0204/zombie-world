@@ -1,5 +1,6 @@
 import { clamp, distance, Random, TAU, turn, type Point } from '../game/math'
 import { VIEW_ANGLE, lake, roads, SHORE, type World } from '../game/world'
+import { hasLamp, illuminated } from '../game/keeper'
 import { type Game, SIGNAL_RADIUS } from '../game/simulation'
 import { board, type Canvas } from '../render/atlas'
 
@@ -194,6 +195,8 @@ export class GameMap {
     vignette.addColorStop(1, '#101911ae')
     c.fillStyle = vignette
     c.fillRect(0, 0, 180, 180)
+    const k = map(g.site('keeper')!)
+    disc(c, k.x, k.z, 4.42, '#f0cd75', '#22322a', 1.35)
     for (const pier of g.world.piers) fishingMarker(c, map(pier.site!), 7, !g.renewIn(pier.site!))
     for (const plant of g.world.interact.nearby(g.p, 24)) {
       if (plant.kind !== 'gather' || g.renewIn(plant)) continue
@@ -317,12 +320,16 @@ export class GameMap {
       if (goal && Math.hypot(goal.x - l.x, goal.z - l.z) < 10) continue
       name(l, l.name, l.icon === 'water' ? '#ade4ee' : '#f1e7c9', 3.67)
     }
+    const keeper = g.world.lookout.site!
+    name(keeper, keeper.label, '#f4ce86', 4.52)
     const lakeCenter = map(lake)
     if (this.scale > 1.32) text(c, '明镜湖', lakeCenter.x, lakeCenter.z, '#b5e7ea', 12)
     for (const pier of g.world.piers) {
       const s = pier.site!,
         p = map(s)
       fishingMarker(c, p, w > 520 ? 10 : 8, !g.renewIn(s))
+      if (hasLamp(s) && g.state.keeper.gift)
+        disc(c, p.x + 8, p.z - 7, 3.38, illuminated(g.state.keeper, s) ? '#ffca49' : '#3f463c', '#f5dd9c', 1.23)
       if (this.scale > 2.18) text(c, s.label, p.x, p.z - 19, '#a1e6ea', 12)
     }
     if (this.zoom > 1.72)

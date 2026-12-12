@@ -9,7 +9,7 @@ const rope = 0xb59a68,
 
 // Deck height matches the existing shoe offset and ground plane. The open
 // middle lane follows the same local axis as the collision and path tests.
-export function pier(g: Geo, r: Random) {
+export function pier(g: Geo, r: Random, withLamp: boolean) {
   g.box(0, 0.016, 2.85, 2.65, 0.032, 6.41, 0x33291e)
   for (let j = 0; j < 21; j++) {
     const z = j * 0.303 - 0.18
@@ -80,6 +80,10 @@ export function pier(g: Geo, r: Random) {
       g.tube([a, 0.02, b], [a + 0.07, 0.89, b], 0.018, 0.013, 0x869043, 4, false)
       g.tube([a + 0.07, 0.89, b], [a + 0.095, 1.138, b], 0.052, 0.044, 0x894321, 6)
     }
+  }
+  if (withLamp) {
+    g.tube([1.264, 0.73, 5.78], [1.264, 1.29, 5.78], 0.092, 0.09, post, 8)
+    g.at(1.264, 1.29, 5.78, 0, () => lantern(g))
   }
   // Public tackle box, enamel pail and the old rod resting on its support.
   g.at(1, 0.052, 4.75, -0.12, () => {
@@ -154,4 +158,46 @@ export function kettle(g: Geo) {
       j % 2 ? 0xe0ac57 : 0x98a039,
       1,
     )
+}
+
+function lantern(g: Geo) {
+  g.tube([0, 0, 0], [0, 0.113, 0], 0.157, 0.141, 0x363a34, 10)
+  g.tube([0, 0.11, 0], [0, 0.38, 0], 0.132, 0.102, 0x936c32, 12)
+  for (const side of [-1, 1]) {
+    g.tube([side * 0.154, 0.094, 0], [side * 0.124, 0.411, 0], 0.019, 0.018, iron, 6)
+    g.tube([side * 0.092, 0.432, 0], [0, 0.575, 0], 0.012, 0.01, iron, 6)
+  }
+  g.tube([0, 0.38, 0], [0, 0.438, 0], 0.177, 0.088, 0x303734, 10)
+  g.tube([0, 0.438, 0], [0, 0.47, 0], 0.092, 0.093, 0xa87b39, 9)
+}
+
+export function lookout(g: Geo) {
+  // A hand-built trading table against the front of the lakeside lodge.
+  g.at(0, 0, 1.03, 0, () => {
+    for (const x of [-0.88, 0.88]) {
+      for (const z of [-0.239, 0.239]) g.box(x, 0.403, z, 0.09, 0.806, 0.081, post)
+      g.box(x, 0.678, 0, 0.116, 0.111, 0.683, post)
+    }
+    g.box(0, 0.243, 0, 1.86, 0.093, 0.128, post)
+    for (let i = -1; i <= 1; i++) g.box(0, 0.823, i * 0.232, 2.096, 0.101, 0.225, tint(0x906246, 1 + i * 0.09))
+    g.box(-0.22, 0.881, 0, 0.771, 0.021, 0.722, 0x386359)
+    g.box(-0.22, 0.722, 0.363, 0.771, 0.329, 0.027, 0x2c5a55)
+    g.box(-0.22, 0.621, 0.379, 0.771, 0.031, 0.006, 0xdfaf54)
+    g.tri([-0.36, 0.689, 0.381], [-0.081, 0.689, 0.381], [-0.224, 0.87, 0.381], 0xdeb35f)
+    g.at(-0.2, 0.916, 0.025, 0.22, () => {
+      g.box(0, 0, 0, 0.475, 0.023, 0.314, 0xe5ca8c)
+      for (let i = 0; i < 5; i++) g.box(-0.128, 0.015, i * 0.044 - 0.07, 0.128, 0.008, 0.009, 0x644936)
+      g.box(0, 0.032, 0, 0.019, 0.093, 0.017, 0x82512b)
+    })
+    for (let j = 0; j < 3; j++) {
+      const x = 0.214 + j * 0.184
+      g.tube([x, 0.87, -0.163], [x, 1.114, -0.163], 0.082, 0.082, j === 1 ? 0x8e452b : 0xc1702a, 9)
+      g.tube([x, 1.114, -0.163], [x, 1.13, -0.163], 0.09, 0.091, 0x837660, 9)
+      g.tube([x, 0.916, -0.163], [x, 1.046, -0.163], 0.085, 0.085, 0xdeca88, 9, false)
+    }
+    g.block(0.71, 0.992, 0.094, 0.401, 0.217, 0.272, 0x65513f, 0.2)
+    g.box(0.71, 1.106, 0.094, 0.401, 0.032, 0.267, 0x8d6a45)
+    g.box(0.71, 1.02, 0.231, 0.065, 0.061, 0.017, 0xa79463)
+    g.at(-0.795, 0.874, -0.01, 0.5, () => lantern(g))
+  })
 }

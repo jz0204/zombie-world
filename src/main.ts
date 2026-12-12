@@ -152,6 +152,7 @@ function events() {
       case 'damage':
         effects.hit(e.point, e.value, e.hero)
         break
+      case 'keeper':
       case 'fish':
       case 'sleep':
       case 'loot':

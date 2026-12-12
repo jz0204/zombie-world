@@ -1,7 +1,8 @@
 import { type V, tint } from './geometry'
 import { complexion } from './faces'
 import { Form } from './sculpt'
-import { jackets } from '../game/appearance'
+import { jackets, lakeJacket } from '../game/appearance'
+import { KEEPER, keeperCoat } from './keeper'
 
 const shirts = [0x6a8785, 0x9f5038, 0x686556, 0x922c27, 0xc9c1ae, 0x39596d]
 const trousers = [0x393533, 0x324a61, 0x3c4136, 0x574632, 0x293f39, 0x473b2d]
@@ -19,8 +20,9 @@ export function outfit(id: number, jacket: number) {
     hero,
     id,
     skin: complexion(id),
-    shirt: hero ? jackets[jacket].color : shirts[id],
-    pants: hero ? 0x334453 : trousers[id],
+    shirt: id === KEEPER ? keeperCoat : hero ? jackets[jacket].color : shirts[id],
+    ranger: id === KEEPER || (hero && jacket === lakeJacket),
+    pants: id === KEEPER ? 0x4c4634 : hero ? 0x334453 : trousers[id],
   }
 }
 type Outfit = ReturnType<typeof outfit>
@@ -217,6 +219,16 @@ export function torso(look: Outfit) {
       })
       g.beam([s * 0.096, 0.14, 0.175], [s * 0.169, 0.283, 0.145], 0.016, 0.013, tint(shirt, 0.55))
     }
+    if (look.ranger) {
+      g.loft(0xf2d270, [
+        [0.274, 0.222, 0.17, 0.018, 0.85],
+        [0.304, 0.234, 0.179, 0.012, 1.1],
+      ])
+      g.loft(0x1a4143, [
+        [0.116, 0.244, 0.189, 0.008, 0.71],
+        [0.148, 0.241, 0.185, 0.008, 0.88],
+      ])
+    }
     harness(g)
   } else {
     g.loft(tint(shirt, 0.67), [
@@ -386,7 +398,7 @@ export function armParts(look: Outfit, s: number) {
     [0.108, 0.031, 0.047, 0, 0.94, -s * 0.043],
   ])
   if (hero || id === 5) {
-    arm.loft(hero ? tint(shirt, 0.81) : 0xdcb454, [
+    arm.loft(look.ranger ? 0xefd48c : hero ? tint(shirt, 0.81) : 0xdcb454, [
       [-0.265, 0.095, 0.095, 0, 0.68],
       [-0.234, 0.096, 0.103, 0, 1],
     ])
@@ -410,7 +422,7 @@ export function armParts(look: Outfit, s: number) {
   ])
   if (sleeves) {
     if (hero) {
-      fore.loft(tint(shirt, 0.83), [
+      fore.loft(look.ranger ? 0x164041 : tint(shirt, 0.83), [
         [-0.263, 0.076, 0.082, 0, 0.65],
         [-0.239, 0.081, 0.086, 0, 1.1],
         [-0.195, 0.073, 0.085, 0, 0.92],

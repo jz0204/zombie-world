@@ -1,4 +1,5 @@
 import { clamp, offset, TAU, type Point } from '../game/math'
+import { hasLamp, illuminated } from '../game/keeper'
 import { infectedTypes } from '../game/state'
 import type { Game } from '../game/simulation'
 import type { View } from '../render/view'
@@ -178,7 +179,50 @@ export class Effects {
         this.glow(beacon.x, beacon.y, scale * 1.01, '255,191,67', 0.35 + power * 0.53)
       }
     } else this.layer.hidden = true
+    const lantern = (base: Point, height: number, lit: boolean) => {
+      const a = view.screen(base, height)
+      if (a.x < -80 || a.x > w + 80 || a.y < -80 || a.y > h + 80) return
+      if (lit) {
+        const pulse = 0.93 + Math.sin(13 * t) * 0.044 + Math.cos(7 * t) * 0.032
+        const floor = view.screen(base)
+        if (night) this.pool(floor.x, floor.y, 5.6 * scale, night * pulse)
+        this.glow(a.x, a.y, scale * 2.23, '255,155,28', 0.34 * pulse)
+        this.glow(a.x, a.y, scale * 0.68, '255,181,39', 0.82 * pulse)
+        this.glow(a.x, a.y, scale * 0.241, '255,245,176', 1)
+        c.fillStyle = '#ffed9f'
+        c.beginPath()
+        c.ellipse(a.x, a.y, 0.062 * scale, 0.112 * scale, 0, 0, TAU)
+        c.fill()
+      }
+    }
+    const keeper = g.world.lookout
+    const stand = offset(offset(keeper, keeper.yaw, 1.02), keeper.yaw - Math.PI * 0.5, 0.795)
+    lantern(stand, 1.124, true)
+    const point = view.screen(keeper, 2.61)
+    if (point.x > 0 && point.x < w && point.y > 0 && point.y < h) {
+      c.save()
+      c.translate(point.x, point.y)
+      c.fillStyle = '#14251fd9'
+      c.strokeStyle = '#dfc4889e'
+      c.beginPath()
+      c.roundRect(-43, -14, 86, 26, 4)
+      c.fill()
+      c.stroke()
+      c.fillStyle = '#ffe1a1'
+      c.font = 'bold 12px "Noto Sans CJK SC",sans-serif'
+      c.textAlign = 'center'
+      c.textBaseline = 'middle'
+      c.fillText('守湖人 · 林岚', 0, -2)
+      c.restore()
+    }
     for (const pier of g.world.piers) {
+      const site = pier.site!
+      if (hasLamp(site))
+        lantern(
+          offset(offset(pier, pier.yaw, 5.78), pier.yaw + Math.PI * 0.5, 1.264),
+          1.54,
+          illuminated(g.state.keeper, site),
+        )
       const { x, y } = view.screen(offset(offset(pier, pier.yaw, 7.49), pier.yaw - Math.PI / 2, 0.78))
       if (x < -100 || x > w + 100 || y < -100 || y > h + 100) continue
       const alive = !g.renewIn(pier.site!)
