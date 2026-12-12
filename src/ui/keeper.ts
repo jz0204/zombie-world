@@ -86,13 +86,61 @@ export function keeperPanel(g: Game) {
     ${k.gift ? tradeList(g) : ''}
     <div class="line"><small>负重 ${g.weight.toFixed(1)} / ${g.limit} kg</small><button class="action" data-action="close">离开</button></div>`
 }
-export function paintKeeper(canvas: HTMLCanvasElement) {
-  const actor = new Actor(rigFor(KEEPER), true)
-  const { width: w, height: h } = canvas
-  const ctx = canvas.getContext('2d')!
-  const image = ctx.createImageData(w, h)
-  actor.pose({ x: 0, z: 0, yaw: 0.49, walk: 0, stride: 0, down: 0, swing: 0, hurt: 0, time: 0 })
-  new Raster().portrait(actor.root, layer(w, h, new Uint32Array(image.data.buffer)), h / 1.22, 1.667)
-  ctx.putImageData(image, 0, 0)
-  actor.dispose()
+export class KeeperPortrait {
+  private actor?: Actor
+  private paint?: (time: number, nod: number) => void
+  private elapsed = 0
+  private response = 0
+  private gap = 0
+
+  attach(canvas: HTMLCanvasElement) {
+    const actor = (this.actor = new Actor(rigFor(KEEPER), true))
+    const { width: w, height: h } = canvas,
+      ctx = canvas.getContext('2d')!
+    const image = ctx.createImageData(w, h),
+      raster = new Raster()
+    const pixels = layer(w, h, new Uint32Array(image.data.buffer))
+    const draw = (time: number, nod: number) => {
+      actor.pose({
+        x: 0,
+        z: 0,
+        yaw: 0.445 + 0.019 * Math.sin(0.65 * time),
+        walk: 0,
+        stride: 0,
+        down: 0,
+        swing: 0,
+        hurt: 0,
+        time,
+        nod,
+      })
+      raster.portrait(actor.root, pixels, h / 1.12, 1.686)
+      ctx.putImageData(image, 0, 0)
+    }
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    this.response = 0
+    draw(still ? 0 : this.elapsed, 0)
+    if (!still) {
+      this.paint = draw
+      const ask = canvas.closest('.panel')?.querySelector('details')
+      if (ask)
+        ask.ontoggle = () => {
+          if (ask.open) this.response = 0.68
+        }
+    }
+  }
+  update(dt: number) {
+    if (!this.paint) return
+    this.elapsed += dt
+    this.gap += dt
+    this.response = Math.max(0, this.response - dt)
+    if (this.gap >= 0.05) {
+      this.gap %= 0.05
+      this.paint(this.elapsed, Math.sin((Math.PI * this.response) / 0.68) ** 2)
+    }
+  }
+  detach() {
+    this.actor?.dispose()
+    this.actor = undefined
+    this.paint = undefined
+  }
 }

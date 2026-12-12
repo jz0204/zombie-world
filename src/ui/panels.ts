@@ -5,7 +5,7 @@ import { farmList, paintFarm } from './camp'
 import { distance } from '../game/math'
 import { isScent } from '../game/companion'
 import { isTrade } from '../game/keeper'
-import { keeperPanel, paintKeeper, lakeEntry } from './keeper'
+import { keeperPanel, KeeperPortrait, lakeEntry } from './keeper'
 import { dishes, isDish } from '../game/outdoors'
 import { Fishing, fieldGuide, kitchen, trackResource } from './outdoors'
 import { clues, deliveries, foundClues, mailCount, summary } from '../game/story'
@@ -71,6 +71,7 @@ export class Panels {
   page?: Page
   site?: Site
   private character = new Character()
+  private keeper = new KeeperPortrait()
   private fishing = new Fishing()
   private building = false
   private selected: Item = 'axe'
@@ -109,6 +110,7 @@ export class Panels {
     }
     this.page = undefined
     this.site = undefined
+    this.keeper.detach()
     this.character.detach()
     this.overlay.hidden = true
     this.overlay.replaceChildren()
@@ -345,6 +347,7 @@ export class Panels {
     }
   }
   update(dt: number) {
+    if (this.page === 'keeper') this.keeper.update(dt)
     if (this.page === 'character') this.character.update(dt)
     if (this.page === 'fish') this.fishing.update(dt, this.overlay)
   }
@@ -361,13 +364,14 @@ export class Panels {
           .join('')}</nav>`
       : ''
     const scroll = this.overlay.querySelector('.panel-' + page)?.scrollTop ?? 0
+    this.keeper.detach()
     this.character.detach()
     this.overlay.hidden = false
     this.overlay.innerHTML = `<div class="panel ${nav ? 'wide' : ''} panel-${page}" role="dialog" aria-modal="true">${top}${page !== 'dead' ? close : ''}<div class="panel-body">${this.content(page)}</div></div>`
     if (scroll) this.overlay.querySelector('.panel')!.scrollTop = scroll
     if (page === 'sleep' && this.building && this.site) paintFarm(this.overlay, this.g, this.site)
     if (page === 'dog') dogPortrait(this.overlay.querySelector('canvas')!)
-    if (page === 'keeper') paintKeeper(this.overlay.querySelector('canvas')!)
+    if (page === 'keeper') this.keeper.attach(this.overlay.querySelector('canvas')!)
     if (page === 'character') this.character.attach(this.g, this.overlay)
     if (page === 'map') this.hud.map.attach($('#bigmap'))
   }

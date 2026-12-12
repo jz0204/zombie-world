@@ -2,6 +2,7 @@ import * as T from 'three'
 import { type Activity, animateHand, handheld } from './gestures'
 import { Geo, type V } from './geometry'
 import { KEEPER, keeperHead, keeperTorso } from './keeper'
+import { irises, eyelids, expression } from './expression'
 import { faceModel } from './faces'
 import { armParts, bedroll, legParts, outfit, radio, torso, travelRod } from './wardrobe'
 import { footstep, hipLimit, solveLeg, shinLength, thighLength } from './gait'
@@ -24,6 +25,7 @@ export type Pose = {
   bleed?: number
   light?: boolean
   action?: Activity
+  nod?: number
   running?: boolean
   chase?: number
   jacket?: number
@@ -80,6 +82,7 @@ export class Actor {
   root = new T.Group()
   private body: T.Mesh
   private head: T.Mesh
+  private eyes?: { pupils: T.Mesh; lids: T.Mesh }
   private hips = new T.Group()
   private legs: T.Mesh[] = []
   private arms: T.Mesh[] = []
@@ -118,6 +121,11 @@ export class Actor {
     this.root.add(this.hips)
     this.body = join(this.root, rig.torso, 0, 1.1, 0)
     this.head = join(this.body, rig.head, 0, 0.746, 0.039)
+    if (hero)
+      this.eyes = {
+        pupils: join(this.head, irises(rig.skinId === KEEPER), 0, 0, 0),
+        lids: join(this.head, eyelids(rig.skinId === KEEPER, 0), 0, 0, 0),
+      }
     for (const [i, limb] of rig.limbs.entries()) {
       const s = i * 2 - 1
       const leg = join(this.hips, limb.thigh, s * 0.113, 0, 0)
@@ -221,6 +229,21 @@ export class Actor {
       -body.rotation.y * 0.73 + 0.044 * Math.sin(p.time * 1.49),
       hero ? 0 : sway * 0.83,
     )
+    if (this.eyes) {
+      const keeper = id === KEEPER
+      const { closed, gaze } = expression(
+        p.time,
+        keeper,
+        Math.max(p.hurt * 0.94, p.down, ache * 0.18 + fatigue * 0.22),
+      )
+      const still = (1 - walk) * (1 - p.down) * (p.action ? 0 : 1)
+      head.rotation.x += 0.127 * (p.nod ?? 0)
+      head.rotation.y += 0.094 * still * Math.sin(p.time * 0.85 - 0.128)
+      head.rotation.z += still * (keeper ? 0.037 : 0.021) * Math.sin(p.time * 1.14)
+      this.eyes.lids.geometry = eyelids(keeper, closed)
+      this.eyes.pupils.visible = closed < 8
+      this.eyes.pupils.position.x = gaze * 0.0048 * still
+    }
     this.mat.emissive.setRGB(p.hurt * 0.79, p.hurt * 0.19, p.hurt * 0.09)
     for (let i = 0; i < 2; i++) {
       const s = i * 2 - 1

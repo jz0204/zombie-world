@@ -110,8 +110,8 @@ export class Character {
         energy: g.p.energy,
         time: still ? 0 : this.elapsed,
       })
-      const zoom = this.close ? Math.min(w / 1.04, h / 1.25) : Math.min(w / 1.37, h / 2.56)
-      raster.portrait(actor.root, pixels, zoom, this.close ? 1.725 : 1.136)
+      const zoom = this.close ? Math.min(w / 0.82, h / 0.97) : Math.min(w / 1.37, h / 2.56)
+      raster.portrait(actor.root, pixels, zoom, this.close ? 1.839 : 1.136)
       ctx.putImageData(img, 0, 0)
     })
     const rotate = (delta: number) => {
