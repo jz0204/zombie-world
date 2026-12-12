@@ -1,3 +1,4 @@
+import { initialTraining, type Training } from './skills'
 import { Random, type Point } from './math'
 import type { Bag } from './items'
 import type { EnemySpawn, Site, World } from './world'
@@ -12,6 +13,7 @@ export type Pawn = Point & {
   walk: number
 }
 export type Player = Pawn & {
+  jacket: number
   energy: number
   food: number
   water: number
@@ -68,6 +70,7 @@ export type Run = {
   version: 1
   prologueSeen: boolean
   player: Player
+  training: Training
   enemies: Enemy[]
   clock: number
   elapsed: number
@@ -140,7 +143,9 @@ export function newRun(world: World): Run {
     lastDrop: 0,
     cause: '',
     history: [],
+    training: initialTraining(),
     player: {
+      jacket: 0,
       x: 0,
       z: 0,
       yaw: 2.93,

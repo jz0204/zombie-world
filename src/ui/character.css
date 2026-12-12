@@ -1,0 +1,350 @@
+.character-sheet {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.91fr) 1.2fr;
+  gap: 28px;
+}
+.profile {
+  display: flex;
+  flex-direction: column;
+}
+.model-studio {
+  position: relative;
+  min-height: 362px;
+  flex: 1;
+  border: 1px solid #dfd5b037;
+  border-radius: 5px;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(#dec98e0c 0 1px, transparent 1px 36px),
+    repeating-linear-gradient(90deg, #dec98e0a 0 1px, transparent 1px 36px),
+    radial-gradient(ellipse at 44% 34%, #575546 0%, #333830 50%, #161e1b 100%);
+}
+.model-studio::before {
+  content: '';
+  position: absolute;
+  width: 52%;
+  height: 6%;
+  left: 24%;
+  bottom: calc(4% + 30px);
+  background: radial-gradient(ellipse, #070907d1, transparent 71%);
+  border-radius: 50%;
+  border: 1px solid #ebd4a13b;
+}
+.model-studio.close-up::before {
+  display: none;
+}
+.model-studio canvas {
+  position: absolute;
+  width: 100%;
+  height: calc(100% - 31px);
+  touch-action: none;
+  cursor: grab;
+}
+.model-studio canvas:active {
+  cursor: grabbing;
+}
+.rotate-model,
+.focus-model,
+.wardrobe,
+.training .xp,
+.ability > span,
+.ability b,
+.abilities .ticks,
+.wardrobe button,
+.rotate-model button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rotate-model,
+.focus-model {
+  position: absolute;
+  font-weight: 500;
+  font-size: 13px;
+}
+.focus-model {
+  right: 8px;
+  top: 9px;
+  height: 33px;
+  padding: 5px 10px;
+  background: #121710bf;
+  border: 1px solid #eedaac42;
+  border-radius: 4px;
+  gap: 5px;
+}
+.rotate-model {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #11161387;
+  color: #c4bfac;
+  gap: 9px;
+}
+.rotate-model button {
+  height: 37px;
+  width: 44px;
+  color: var(--paper);
+}
+.rotate-model button:first-child {
+  transform: rotate(180deg);
+}
+.wardrobe {
+  padding-top: 12px;
+  gap: 9px;
+}
+.wardrobe b {
+  flex: 1;
+  font-size: 15px;
+}
+.wardrobe b span {
+  font-weight: 500;
+  font-size: 13px;
+  margin-left: 5px;
+  color: var(--ash);
+}
+.wardrobe button {
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(150deg, #fff2, #15150b25), var(--dye);
+  border: 1px solid #e8e1c766;
+  border-radius: 100%;
+}
+.wardrobe [aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px #191c18,
+    0 0 0 4px var(--gold);
+}
+.points {
+  padding: 3px 13px;
+  color: var(--ash);
+  font-size: 13px;
+  border: 1px solid #f5e0b42e;
+  border-radius: 3px;
+}
+.points b {
+  font: 700 20px var(--digits);
+  padding-left: 7px;
+  vertical-align: -1px;
+}
+.points.unspent {
+  color: var(--gold);
+  background: #ebbc5820;
+}
+.training .xp {
+  margin: 13px 0 16px;
+  font-size: 14px;
+  color: var(--gold);
+}
+.xp i {
+  height: 6px;
+  background: #0d120f;
+  border-radius: 2px;
+  flex: 1;
+}
+.xp em {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  border-radius: 2px;
+}
+.xp span {
+  font: 600 17px var(--digits);
+  color: #e3dccb;
+}
+.abilities {
+  display: grid;
+  gap: 8px;
+}
+.ability {
+  display: grid;
+  grid-template-columns: 42px 1fr 38px;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 4px;
+  border: 1px solid #d3cba834;
+  background: #4d554936;
+  text-align: left;
+}
+.ability:disabled {
+  opacity: 1;
+  color: var(--paper);
+}
+.ability b {
+  font-size: 16px;
+  margin-bottom: 3px;
+  gap: 10px;
+  justify-content: flex-start;
+}
+.ability > span:nth-child(2) {
+  display: block;
+}
+.ability small {
+  display: block;
+}
+.ability strong {
+  color: var(--paper);
+  font-weight: 600;
+}
+.ability .ticks {
+  gap: 3px;
+}
+.ability i {
+  height: 7px;
+  width: 19px;
+  border-radius: 1px;
+  transform: skewX(-18deg);
+  background: #595f55;
+}
+.ability .ticks:not([data-level='0']) i:first-child,
+.ticks[data-level='2'] i {
+  background: var(--gold);
+}
+.ability-symbol {
+  color: #d2bc8b;
+}
+.ability .upgrade {
+  font-size: 21px;
+  height: 37px;
+  border: 1px solid #fde2b43d;
+  border-radius: 4px;
+  color: #95978d;
+}
+.ability:not(:disabled) .upgrade {
+  background: var(--gold);
+  color: var(--ink);
+}
+.ability .i-check {
+  color: var(--gold);
+}
+.training .training-hint {
+  display: block;
+  margin-top: 12px;
+}
+@media (hover: hover) {
+  .ability:not(:disabled):hover {
+    border-color: var(--gold);
+    background: #efbf5c20;
+  }
+  .rotate-model button:hover,
+  .focus-model:hover {
+    color: var(--gold);
+  }
+  .wardrobe button:hover {
+    border-color: #fff;
+    filter: brightness(1.2);
+  }
+}
+@media (max-width: 730px) {
+  .character-sheet {
+    gap: 15px;
+    grid-template-columns: 0.9fr 1.2fr;
+  }
+  .wardrobe {
+    gap: 7px;
+  }
+  .wardrobe b span {
+    display: block;
+    margin-left: 0;
+  }
+  .ability {
+    grid-template-columns: 24px 1fr 35px;
+    padding: 9px;
+  }
+}
+@media (max-width: 630px) {
+  .character-sheet {
+    grid-template-columns: 100%;
+  }
+  .model-studio {
+    min-height: clamp(245px, 32dvh, 340px);
+  }
+  .wardrobe b span {
+    display: inline;
+    margin-left: 8px;
+  }
+  .wardrobe {
+    gap: 12px;
+    padding: 12px 4px 4px;
+  }
+  .ability {
+    padding: 7px 12px;
+  }
+  .ability b {
+    font-size: 15px;
+    margin-bottom: 1px;
+  }
+  .abilities {
+    gap: 6px;
+  }
+  .training .xp {
+    margin: 7px 0 10px;
+  }
+}
+@media (max-height: 520px) and (min-width: 631px) {
+  .ability {
+    padding: 5px 10px;
+  }
+  .ability b {
+    font-size: 14px;
+    margin: 0;
+  }
+  .abilities {
+    gap: 5px;
+  }
+  .model-studio {
+    min-height: 240px;
+  }
+  .training .xp {
+    margin: 7px 0 8px;
+  }
+  .training .training-hint {
+    margin-top: 6px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 439px) and (min-width: 631px) {
+  .panel-character .panel-body {
+    padding: 9px 15px;
+  }
+  .character-sheet {
+    gap: 16px;
+  }
+  .training .training-hint {
+    display: none;
+  }
+  .character-sheet .points {
+    padding: 0 9px;
+  }
+  .ability {
+    padding: 4px 8px;
+  }
+  .ability b,
+  .ability small {
+    line-height: 1.37;
+  }
+  .ability .upgrade {
+    height: 34px;
+  }
+  .training .xp {
+    margin: 4px 0 5px;
+  }
+  .model-studio {
+    min-height: 200px;
+  }
+  .wardrobe {
+    padding: 8px 6px 2px;
+  }
+  .wardrobe b span {
+    display: inline;
+    margin-left: 4px;
+  }
+  .wardrobe button {
+    width: 29px;
+    height: 29px;
+  }
+  .rotate-model button {
+    height: 31px;
+  }
+}

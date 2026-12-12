@@ -1,3 +1,5 @@
+import { legacyTraining, validTraining } from './skills'
+import { jackets } from './appearance'
 import { infectedTypes, type Run } from './state'
 import type { Point } from './math'
 import type { World } from './world'
@@ -66,6 +68,10 @@ export function decodeRun(raw: string, world: World): Run | undefined {
     for (const [id, hp] of Object.entries(s.walls ?? {})) {
       if (world.sites.get(id)?.kind !== 'gate' || !Number.isFinite(hp) || hp <= 0) return
     }
+    if (s.training === undefined) s.training = legacyTraining(s, world)
+    if (!validTraining(s.training)) return
+    if (p.jacket === undefined) p.jacket = 0
+    if (!Number.isInteger(p.jacket) || !jackets[p.jacket]) return
     // A save made before the prologue existed can safely resume mid-quest.
     // An untouched old save at the spawn point still gets the new opening.
     if (typeof s.prologueSeen !== 'boolean')

@@ -20,6 +20,7 @@ export const tabs = [
   ['craft', '制作', 'K'],
   ['map', '地图', 'M'],
   ['journal', '日志', 'J'],
+  ['character', '人物', 'V'],
 ] as const
 const statusHtml = vitalData
   .map(
@@ -71,8 +72,8 @@ export class Hud {
     <div id="hurt"></div>
     <main id="hud">
       <div id="topLeft">
-        <button class="health-box" aria-label="幸存者状态" data-action="bag">
-          <span class="portrait">${sprite(0)}</span><span class="vitals">${statusHtml}</span>
+        <button class="health-box" aria-label="人物与生存专长" title="人物与生存专长 (V)" data-action="character">
+          <span class="portrait">${sprite(0)}</span><b id="unspent" hidden></b><span class="vitals">${statusHtml}</span>
         </button>
         <button class="objective" data-action="journal" aria-label="查看生存目标">
           <span>${icon('task', 18)}<b id="taskTitle"></b></span><span id="taskDesc"></span>
@@ -162,6 +163,9 @@ export class Hud {
     this.beat -= dt
     if (this.beat <= 0) {
       this.map.radar()
+      const points = this.game.availablePoints
+      toggle($('#unspent'), points > 0)
+      label($('#unspent'), '+' + points)
       this.beat = 0.094
     }
     for (const [key] of vitalData) {

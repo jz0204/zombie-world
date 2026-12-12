@@ -48,6 +48,7 @@ enum Pass {
   Static,
   Cast,
   Dynamic,
+  Portrait,
 }
 const matrix = new T.Matrix4(),
   localSun = new T.Vector3(),
@@ -204,6 +205,38 @@ export class Raster {
     for (const m of moving) if (m.castShadow) this.raster(m, cast, output, Pass.Cast)
     for (const m of moving) this.raster(m, view, output, Pass.Dynamic)
   }
+  // The equipment panel can turn the same articulated mesh even without a
+  // second WebGL context. The transparent layer uses a front-facing camera.
+  portrait(root: T.Group, dest: Layer, scale: number, height: number) {
+    const a = 0.088,
+      sin = Math.sin(a),
+      cos = Math.cos(a)
+    const project = new T.Matrix4().set(
+      scale,
+      0,
+      0,
+      dest.w / 2,
+      0,
+      -scale * cos,
+      scale * sin,
+      dest.h * 0.5 + height * scale * cos,
+      0,
+      sin,
+      cos,
+      0,
+      0,
+      0,
+      0,
+      1,
+    )
+    dest.col.fill(0)
+    dest.z.fill(-Infinity)
+    this.direction.set(-0.63, 0.89, 0.94).normalize()
+    root.updateMatrixWorld()
+    root.traverseVisible((m) => {
+      if (m instanceof T.Mesh) this.raster(m, project, dest, Pass.Portrait)
+    })
+  }
   private raster(mesh: T.Mesh, projection: T.Matrix4, dest: Layer, pass: Pass) {
     const m = matrix.multiplyMatrices(projection, mesh.matrixWorld).elements
     const geo = mesh.geometry
@@ -244,6 +277,24 @@ export class Raster {
     const u0 = (mesh.matrixWorld.elements[12] - original.x) * sc + SHADOW / 2,
       v0 = (mesh.matrixWorld.elements[14] - original.z) * sc + SHADOW / 2
     const dark = dynamic && sm[Math.floor(u0) + Math.floor(v0) * SHADOW] > e[13] + 0.06
+    const portrait = pass === Pass.Portrait
+    const smooth = (dynamic || portrait) && geo.userData.smooth
+    // Interpolate lighting across wide triangles of organic surfaces. Tiny
+    // triangles still take the cheaper per-face path used for scenery.
+    const lightVertex = (index: number) => {
+      const x = norm[index],
+        y = norm[index + 1],
+        z = norm[index + 2]
+      const lum = dark ? 0 : Math.max(0, x * localSun.x + y * localSun.y + z * localSun.z)
+      const sky = 0.5 + 0.5 * (x * localSky.x + y * localSky.y + z * localSky.z)
+      const rim = portrait ? Math.pow(1 - Math.min(1, Math.abs(x * e[2] + y * e[6] + z * e[10])), 3) * 0.13 : 0
+      const rgb = mat.emissive
+      return pack(
+        encode(colors[index] * (0.39 + 0.089 * sky + 0.957 * lum) + rgb.r + rim),
+        encode(colors[index + 1] * (0.415 + 0.141 * sky + 0.767 * lum) + rgb.g + rim * 0.58),
+        encode(colors[index + 2] * (0.437 + 0.234 * sky + 0.488 * lum) + rgb.b + rim * 0.19),
+      )
+    }
     for (let k = 0; k < l; k += 3) {
       const i0 = indices ? indices[k] : k,
         i1 = indices ? indices[k + 1] : k + 1,
@@ -286,10 +337,17 @@ export class Raster {
         tb = 0,
         ua = 0,
         ub = 0
-      if (!light && !cast) {
-        const nx = norm[a],
-          ny = norm[a + 1],
-          nz = norm[a + 2]
+      const interpolate = smooth && area < -6
+      let from = 0,
+        to = 0
+      if (interpolate) {
+        bright = lightVertex(a)
+        from = lightVertex(b)
+        to = lightVertex(c)
+      } else if (!light && !cast) {
+        const nx = smooth ? (norm[a] + norm[b] + norm[c]) / 3 : norm[a],
+          ny = smooth ? (norm[a + 1] + norm[b + 1] + norm[c + 1]) / 3 : norm[a + 1],
+          nz = smooth ? (norm[a + 2] + norm[b + 2] + norm[c + 2]) / 3 : norm[a + 2]
         const direct = dark ? 0 : Math.max(0, nx * localSun.x + ny * localSun.y + nz * localSun.z)
         const y = 0.5 + 0.5 * (nx * localSky.x + ny * localSky.y + nz * localSky.z)
         ar = 0.39 + 0.089 * y
@@ -349,7 +407,14 @@ export class Raster {
             }
             continue
           }
-          if (tex) {
+          if (interpolate) {
+            const f = 1 - u - v
+            col[idx] = pack(
+              (bright & 255) * f + (from & 255) * u + (to & 255) * v,
+              ((bright >> 8) & 255) * f + ((from >> 8) & 255) * u + ((to >> 8) & 255) * v,
+              ((bright >> 16) & 255) * f + ((from >> 16) & 255) * u + ((to >> 16) & 255) * v,
+            )
+          } else if (tex) {
             const pixel = tex[((ty + ua * u + ub * v) | 0) * tw + ((tx + ta * u + tb * v) | 0)]
             if (!(pixel >>> 24)) continue
             col[idx] = mul(pixel, sr, sg, sb)

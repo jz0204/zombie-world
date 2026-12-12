@@ -15,6 +15,8 @@ import {
   type Enemy,
 } from './state'
 import { collide, type World, type Site } from './world'
+import { abilities, canTrain, points, rank, xpAwards, type Ability } from './skills'
+import { jackets } from './appearance'
 import { route } from './path'
 
 export const SIGNAL_TIME = 60
@@ -72,7 +74,39 @@ export class Game {
     return decimals(kg(this.bag))
   }
   get limit() {
-    return this.bag.pack ? 30 : 16
+    return (this.bag.pack ? 30 : 16) + this.bonus('packing')
+  }
+  bonus(id: Ability) {
+    return this.state.training.levels[id] * abilities[id].step
+  }
+  private gainExperience(amount: number) {
+    if (!amount) return
+    const t = this.state.training
+    const before = rank(t)
+    t.xp += amount
+    if (rank(t) > before) {
+      this.note('生存等级 ' + rank(t) + '  ·  点击头像分配专长点')
+      this.sound('good')
+      this.log('生存等级提升至 ' + rank(t) + ' 级')
+    }
+  }
+  get availablePoints() {
+    return points(this.state.training)
+  }
+  train(id: string) {
+    const t = this.state.training
+    if (this.dead || !canTrain(t, id)) return false
+    t.levels[id]++
+    this.log(abilities[id].name + '提升至 ' + t.levels[id] + ' 级')
+    this.sound('good')
+    this.save()
+    return true
+  }
+  setJacket(id: number) {
+    if (this.dead || !Number.isInteger(id) || !jackets[id] || this.p.jacket === id) return
+    this.p.jacket = id
+    this.sound('switch')
+    this.save()
   }
   get dead() {
     return this.p.hp <= 0
@@ -93,7 +127,7 @@ export class Game {
     return [...this.world.sites.values(), ...this.state.extra]
   }
   private get threshold() {
-    return this.p.crouch ? 2.54 : this.p.running ? 10.5 : 4.68
+    return this.p.crouch ? 2.54 * (1 + this.bonus('stealth') / 100) : this.p.running ? 10.5 : 4.68
   }
   private updateNearby() {
     this.nearby = this.state.enemies.filter((e) => (e.hp > 0 || e.fading > 0) && dist2(e, this.p) < 30 * 30)
@@ -211,6 +245,7 @@ export class Game {
     const stock = { ...this.loot(s) }
     const picked: string[] = []
     let icon: number | undefined
+    let xp = 0
     for (const id of contents(stock)) {
       if (only && only !== id) continue
       const w = items[id].weight
@@ -219,6 +254,7 @@ export class Game {
         w === 0 ? Infinity : Math.floor((this.limit - this.weight + 0.001) / w),
       )
       if (n > 0) {
+        if (!this.bag[id] && (id === 'radio' || id === 'fuse' || id === 'battery')) xp += xpAwards.clue
         change(this.bag, id, n)
         change(stock, id, -n)
         picked.push(items[id].name + ' +' + n)
@@ -228,7 +264,11 @@ export class Game {
     }
     if (picked.length) {
       this.note(picked.join('　'), false, icon)
-      if (!this.state.stocks[s.id]) this.state.looted++
+      if (!this.state.stocks[s.id]) {
+        this.state.looted++
+        if (this.world.sites.get(s.id)?.kind === 'loot') xp += xpAwards.search
+      }
+      this.gainExperience(xp)
       this.state.stocks[s.id] = stock
       this.sound('bag')
       this.noise = 3.6
@@ -322,7 +362,7 @@ export class Game {
           this.note('生命值已满')
           return false
         }
-        const bonus = Math.min(100 - p.hp, id === 'kit' ? 75 : 28)
+        const bonus = Math.min(100 - p.hp, id === 'kit' ? 75 : 28 + this.bonus('medicine'))
         p.hp += bonus
         p.bleed = 0
         this.note('生命 +' + Math.ceil(bonus), false, items[id].icon)
@@ -373,6 +413,7 @@ export class Game {
         this.note('营地建成，靠近营火可以休息', false, 10)
         this.sound('good')
         this.log('建立了营地')
+        if (this.camps.length === 1) this.gainExperience(xpAwards.camp)
         break
       }
       default:
@@ -530,6 +571,7 @@ export class Game {
         s.signal = SIGNAL_TIME
         s.active = false
         s.won = true
+        this.gainExperience(xpAwards.signal)
         this.log('接通海峡对岸的电台')
         this.daily()
         this.events.push({ type: 'success' })
@@ -648,7 +690,7 @@ export class Game {
     p.running = len > 0.04 && input.sprint && !this.exhausted && !p.swing && p.energy > 0
     if (p.running) {
       p.crouch = false
-      p.energy = Math.max(0, p.energy - dt * 11.5)
+      p.energy = Math.max(0, p.energy - dt * 11.5 * (1 + this.bonus('endurance') / 100))
     } else if (p.cooldown < 0.13) p.energy = Math.min(100, p.energy + (len > 0.05 ? 13 : 20) * dt)
     const speed = (p.crouch ? 1.72 : p.running ? 5.72 : 3.39) * (p.swing > 0.2 ? 0.63 : 1)
     const amount = (speed * dt) / Math.max(1, len)

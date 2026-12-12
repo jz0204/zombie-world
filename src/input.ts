@@ -18,6 +18,7 @@ const commands: Record<string, string> = {
   KeyK: 'craft',
   KeyM: 'map',
   KeyJ: 'journal',
+  KeyV: 'character',
   KeyH: 'help',
   Escape: 'escape',
   Enter: 'enter',
@@ -40,6 +41,7 @@ const movement = [
   'ShiftRight',
 ]
 export class Input {
+  private fingers = new Map<number, PointerEvent>()
   private held = new Set<string>()
   private mouse?: { x: number; y: number }
   private attack = false
@@ -87,7 +89,16 @@ export class Input {
       } else if (e.target === $('#overlay')) command('close')
     })
     canvas.oncontextmenu = (e) => e.preventDefault()
+    const span = () => {
+      const [a, b] = this.fingers.values()
+      return Math.max(24, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY))
+    }
     canvas.onpointermove = (e) => {
+      if (!paused() && this.fingers.has(e.pointerId)) {
+        const before = this.fingers.size === 2 ? span() : 0
+        this.fingers.set(e.pointerId, e)
+        if (before) this.view.zoom(Math.log(before / span()) * 11)
+      }
       if (!paused() && e.pointerType === 'mouse' && (e.movementX || e.movementY))
         this.mouse = { x: e.clientX, y: e.clientY }
     }
@@ -97,15 +108,25 @@ export class Input {
         command('interact')
         return
       }
-      if (e.button !== 0 || e.pointerType === 'touch') return
+      if (e.pointerType === 'touch') {
+        this.fingers.set(e.pointerId, e)
+        canvas.setPointerCapture(e.pointerId)
+        return
+      }
+      if (e.button !== 0) return
       this.mouse = { x: e.clientX, y: e.clientY }
       this.lastClick = performance.now()
       this.attack = true
       this.tapped = true
       canvas.setPointerCapture(e.pointerId)
     }
-    canvas.onlostpointercapture = () => (this.attack = false)
-    canvas.onpointerup = () => (this.attack = false)
+    canvas.onlostpointercapture =
+      canvas.onpointercancel =
+      canvas.onpointerup =
+        (e) => {
+          if (e.pointerType === 'touch') this.fingers.delete(e.pointerId)
+          else this.attack = false
+        }
     canvas.onwheel = (e) => {
       if (!paused()) {
         e.preventDefault()
@@ -171,6 +192,7 @@ export class Input {
     this.autoTap = false
     this.mouse = undefined
     this.held.clear()
+    this.fingers.clear()
     this.stick = { x: 0, z: 0 }
     this.cancelSprint()
     $('#joystick div').style.transform = ''

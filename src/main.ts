@@ -122,6 +122,7 @@ function command(raw: string) {
     case 'use':
       if (!prev || prev === 'bag') panels.do(id, arg as Item)
       break
+    case 'character':
     case 'bag':
     case 'craft':
     case 'map':
@@ -173,6 +174,7 @@ function events() {
 function frame(now: number) {
   const dt = last ? Math.min(0.12, Math.max(0.001, (now - last) / 1000)) : 0.016
   story.update(dt)
+  if (!story.active) panels.update(dt)
   const playing = !story.active && !panels.page
   if (resuming && !waiting && !story.active) {
     resuming = false

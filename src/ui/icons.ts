@@ -1,4 +1,5 @@
 const paths = {
+  character: '<circle cx="12" cy="7" r="4.5"/><path d="M3 22v-2a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v2z"/>',
   heart:
     '<path fill="currentColor" stroke="none" d="M11.9 21.1C9.1 18.2 1.3 13.6 1.3 7.9 1.3 1.6 9 .2 12 5.7 15.1.2 22.7 1.6 22.7 7.9 22.7 13.6 15.3 18.7 11.9 21.1Z"/>',
   energy: '<path fill="currentColor" stroke="none" d="M13 1H21L14.3 9.7H20L6.9 23H5.5L10 13H4Z"/>',

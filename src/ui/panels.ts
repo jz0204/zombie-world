@@ -4,9 +4,11 @@ import { START, MAX_AXE, timeText } from '../game/state'
 import { type Game } from '../game/simulation'
 import { district, type Site } from '../game/world'
 import { $, Hud, keycap, tabs } from './hud'
+import { Character } from './character'
 import { icon, sprite, type Icon } from './icons'
 
 export type Page =
+  | 'character'
   | 'bag'
   | 'craft'
   | 'journal'
@@ -21,7 +23,7 @@ export type Page =
   | 'success'
   | 'restart'
 const usable: Item[] = ['axe', 'light', 'water', 'bandage', 'can', 'kit', 'fire']
-const navs: Page[] = ['bag', 'craft', 'journal', 'map']
+const navs: Page[] = ['bag', 'craft', 'journal', 'map', 'character']
 const action = (key: string, name: string, symbol?: Icon, extra = '') =>
   `<button data-action="${key}" class="action ${extra}">${symbol ? icon(symbol, 18) : ''}${name}</button>`
 const close = `<button class="close" data-action="close" aria-label="关闭">${icon('close', 21)}</button>`
@@ -45,13 +47,15 @@ const help = [
   ['K', '制作', '制作绷带、修理装备、搭建营地'],
   ['M', '区域地图', '拖动浏览，点击设置或移除标记'],
   ['J', '生存日志', '查阅线索、随箱来信，重温剧情'],
-  ['滚轮', '调整视角', '拉近或拉远镜头、缩放地图'],
+  ['V', '人物', '点击头像也可以换装、分配生存专长点'],
+  ['滚轮', '调整视角', '拉近或拉远镜头，手机可双指缩放场景'],
   ['H', '查看操作', '手机可点击右上角的暂停键查看指南'],
   ['Esc', '暂停 / 返回', '在暂停菜单中手动存档或重新开始'],
 ]
 export class Panels {
   page?: Page
   site?: Site
+  private character = new Character()
   private selected: Item = 'axe'
   private recipe: Item = 'fire'
   private overlay: HTMLElement
@@ -86,6 +90,7 @@ export class Panels {
     }
     this.page = undefined
     this.site = undefined
+    this.character.detach()
     this.overlay.hidden = true
     this.overlay.replaceChildren()
     this.hud.update(0.2)
@@ -105,6 +110,11 @@ export class Panels {
   private burden() {
     const g = this.g
     return `<div class="load"><span>负重 &nbsp; <strong>${g.weight.toFixed(1)}</strong> / ${g.limit} kg</span><i><b style="width:${(100 * g.weight) / g.limit}%"></b></i></div>`
+  }
+  private itemDesc(id: Item) {
+    if (id === 'bandage') return '止血，恢复 ' + (28 + this.g.bonus('medicine')) + ' 点生命。'
+    if (id === 'pack') return '更宽敞的背包，负重上限永久提升至 ' + (30 + this.g.bonus('packing')) + ' kg。'
+    return items[id].desc
   }
   private bag() {
     const g = this.g
@@ -137,7 +147,7 @@ export class Panels {
       <aside class="details">${sprite(it.icon)}
       <h3>${it.name}</h3>
       <small>${it.weight > 0 ? it.weight + ' kg / 件' : selected === 'pack' ? '已装备' : '任务物品'}${selected === 'axe' ? '　耐久 ' + g.p.durability + ' / ' + MAX_AXE : ''}</small>
-      <p>${it.desc}</p>
+      <p>${this.itemDesc(selected)}</p>
       <div class="line">${usable.includes(selected) ? action('use:' + selected, useName, 'check', 'primary') : ''}
         ${canDrop(selected) ? action('drop:' + selected, g.indoors ? '存放' : '丢下') : ''}</div>
       </aside></div>
@@ -167,7 +177,7 @@ export class Panels {
       cost = recipes.find((r) => r.item === id)!.cost,
       error = g.craftError(id)
     return `<div class="split craftBody"><section>${header('craft', '野外制作')}<div class="rows">${list}</div></section>
-      <aside class="details">${sprite(it.icon)}<h3>${it.name}</h3><p>${it.desc}</p>
+      <aside class="details">${sprite(it.icon)}<h3>${it.name}</h3><p>${this.itemDesc(id)}</p>
         <div class="cost">${contents(cost)
           .map(
             (k) =>
@@ -266,6 +276,8 @@ export class Panels {
   private content(page: Page): string {
     const g = this.g
     switch (page) {
+      case 'character':
+        return this.character.html(g)
       case 'bag':
         return this.bag()
       case 'craft':
@@ -303,6 +315,9 @@ export class Panels {
         return `${header('reset', '重新开始生存？')}<p>当前存档会被替换，本次生存进度将无法恢复。</p><div class="line">${action('close', '取消')}${action('confirm', '确认重新开始', 'reset', 'danger')}</div>`
     }
   }
+  update(dt: number) {
+    if (this.page === 'character') this.character.update(dt)
+  }
   render() {
     const page = this.page
     if (!page) return
@@ -315,13 +330,23 @@ export class Panels {
           )
           .join('')}</nav>`
       : ''
+    const scroll = this.overlay.querySelector('.panel-' + page)?.scrollTop ?? 0
+    this.character.detach()
     this.overlay.hidden = false
     this.overlay.innerHTML = `<div class="panel ${nav ? 'wide' : ''} panel-${page}" role="dialog" aria-modal="true">${top}${page !== 'dead' ? close : ''}<div class="panel-body">${this.content(page)}</div></div>`
+    if (scroll) this.overlay.querySelector('.panel')!.scrollTop = scroll
+    if (page === 'character') this.character.attach(this.g, this.overlay)
     if (page === 'map') this.hud.map.attach($('#bigmap'))
   }
   do(actionName: string, arg: Item): boolean {
     const g = this.g
     switch (actionName) {
+      case 'train':
+        if (this.page === 'character') g.train(arg)
+        break
+      case 'jacket':
+        if (this.page === 'character') g.setJacket(Number(arg))
+        break
       case 'select':
         this.selected = arg
         break

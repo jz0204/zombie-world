@@ -33,6 +33,7 @@ export class Geo {
   private rgb: number[] = []
   private uv: number[] = []
   private matrix = new T.Matrix4()
+  private smooth?: Map<number, V>
   get size() {
     return this.pos.length
   }
@@ -56,6 +57,20 @@ export class Geo {
     this.put(a, rgb, s, uv?.[0])
     this.put(c, rgb, t, uv?.[2])
     this.put(d, rgb, t, uv?.[3])
+  }
+  // Organic surfaces carry their own normals across the boundaries between
+  // rings. Keep flat shading on separate seams, pockets and other hard edges.
+  protected surface(points: V[], normals: V[], col: number, low: number, high: number) {
+    const start = this.pos.length / 3
+    this.quad(points[0], points[1], points[2], points[3], col, low, high)
+    this.smooth ??= new Map()
+    const vectors = normals.map((n) =>
+      temp
+        .set(...n)
+        .transformDirection(this.matrix)
+        .toArray(),
+    )
+    for (const [i, index] of [0, 1, 2, 0, 2, 3].entries()) this.smooth.set(start + i, vectors[index])
   }
   at(x: number, y: number, z: number, yaw: number, fn: () => void, rx = 0, rz = 0, scale = 1) {
     const m = this.matrix
@@ -199,6 +214,10 @@ export class Geo {
     g.setAttribute('color', new T.Float32BufferAttribute(this.rgb, 3))
     g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2))
     g.computeVertexNormals()
+    if (this.smooth) {
+      g.userData.smooth = true
+      for (const [i, n] of this.smooth) g.attributes.normal.setXYZ(i, ...n)
+    }
     return g
   }
   mesh(mat: T.Material, shadow = true) {

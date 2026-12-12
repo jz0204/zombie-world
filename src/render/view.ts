@@ -7,7 +7,7 @@ import { Geo } from './geometry'
 import { Stage, visibility, eye, elevation, right, sunlight, focus } from './stage'
 import type { Game } from '../game/simulation'
 import { barricade, campModel, propGeometry } from './props'
-import { Actor, makeRig, type Pose } from './actor'
+import { Actor, rigFor, type Pose } from './actor'
 
 export type MobPose = Pose & { id: number; skin: number }
 export type Frame = {
@@ -58,7 +58,6 @@ export class View {
   private staticMat = new T.MeshLambertMaterial({ vertexColors: true })
   private shadeMat = blobMaterial()
   private blobGeo = new T.PlaneGeometry(1.62, 1.16)
-  private rigs = Array.from({ length: 7 }, (_, i) => makeRig(i - 1))
   private survivor: Char
   private characters = new Map<number, Char>()
   private focus = pointer()
@@ -105,8 +104,8 @@ export class View {
     this.survivor = this.spawn(-1)
     this.resize()
   }
-  private spawn(skin: number) {
-    const actor = new Actor(this.rigs[skin + 1], skin === -1)
+  private spawn(skin: number, jacket = 0) {
+    const actor = new Actor(rigFor(skin, jacket), skin === -1)
     const blob = new T.Mesh(this.blobGeo, this.shadeMat)
     blob.rotation.x = -Math.PI / 2
     actor.root.traverse((n) => (n.userData.dynamic = true))
@@ -134,7 +133,7 @@ export class View {
     this.camera.updateProjectionMatrix()
   }
   zoom(delta: number) {
-    this.targetSize = clamp(this.targetSize + delta, 11.6, 23.5)
+    this.targetSize = clamp(this.targetSize + delta, 6.2, 23.5)
   }
   screen(p: Point, h = 0) {
     const x = p.x - this.center.x,
@@ -160,12 +159,22 @@ export class View {
       c.blob.position.set(p.x, 0.087, p.z)
     }
     const p = frame.player
+    if (this.survivor.actor.rig.jacket !== (p.jacket ?? 0)) {
+      this.scene.remove(this.survivor.actor.root, this.survivor.blob)
+      this.survivor.actor.dispose()
+      this.survivor = this.spawn(-1, p.jacket)
+    }
     update(this.survivor, p)
     this.focus.position.set(p.x, 0.093, p.z)
     this.focus.rotation.y = p.yaw
     const use = new Set<number>()
     for (const m of frame.mobs) {
       let c = this.characters.get(m.id)
+      if (c && c.actor.rig.skinId !== m.skin) {
+        this.scene.remove(c.actor.root, c.blob)
+        c.actor.dispose()
+        c = undefined
+      }
       if (!c) {
         c = this.spawn(m.skin)
         this.characters.set(m.id, c)

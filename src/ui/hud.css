@@ -173,6 +173,18 @@ kbd {
   background: linear-gradient(90deg, #121712a6 35%, #14191394 86%, transparent);
   mask-image: linear-gradient(transparent, #000 18%, #000 81%, transparent);
 }
+#unspent {
+  position: absolute;
+  top: -5px;
+  left: -6px;
+  font: 700 18px var(--digits);
+  background: var(--gold);
+  color: #251d11;
+  border: 2px solid #191c17;
+  box-shadow: 0 2px 6px #080c09ab;
+  padding: 1px 5px;
+  border-radius: 13px;
+}
 .portrait {
   position: relative;
   width: 97px;
