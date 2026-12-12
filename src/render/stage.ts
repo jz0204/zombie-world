@@ -35,7 +35,12 @@ export function visibility(world: World, p: Point): Cut {
       room &&
       Math.abs(o.x - eye.x * rise - room.x) <= room.w * 0.5 + rad &&
       Math.abs(o.z - eye.z * rise - room.z) <= room.d * 0.5 + rad
-    if (coversRoom || (depth >= -1.2 && depth <= h + 2 && Math.abs(dx * right.x + dz * right.z) <= rad + 0.68))
+    if (
+      coversRoom ||
+      (depth >= -Math.max(1.2, rad * 0.76) &&
+        depth <= h + 2 &&
+        Math.abs(dx * right.x + dz * right.z) <= rad + 0.68)
+    )
       trees.push(o.id)
   }
   return { rooms, trees }

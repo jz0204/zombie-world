@@ -2,7 +2,6 @@ import './ui/hud.css'
 import './ui/panels.css'
 import { World } from './game/world'
 import { Game } from './game/simulation'
-import type { Item } from './game/items'
 import { loadRun, storeRun } from './game/save'
 import { AudioEngine } from './audio'
 import { Input } from './input'
@@ -94,11 +93,13 @@ function command(raw: string) {
       panels.hide()
       break
     case 'enter':
-      if (prev === 'loot') panels.do('take', arg as Item)
+      if (prev === 'fish') panels.do('reel')
+      else if (prev === 'loot') panels.do('take', arg)
       else if (prev === 'pause') panels.hide()
       break
     case 'interact':
-      if (prev === 'loot') panels.do('take', arg as Item)
+      if (prev === 'fish') panels.do('reel')
+      else if (prev === 'loot') panels.do('take', arg)
       else if (!prev) game.interact()
       break
     case 'save':
@@ -120,7 +121,7 @@ function command(raw: string) {
       }
       break
     case 'use':
-      if (!prev || prev === 'bag') panels.do(id, arg as Item)
+      if (!prev || prev === 'bag') panels.do(id, arg)
       break
     case 'character':
     case 'bag':
@@ -132,7 +133,7 @@ function command(raw: string) {
       panels.switch(id as Page)
       break
     default:
-      panels.do(id, arg as Item)
+      panels.do(id, arg)
   }
   if (panels.page) input.clear()
   if (prev !== panels.page) audio.play('click')
@@ -151,6 +152,7 @@ function events() {
       case 'damage':
         effects.hit(e.point, e.value, e.hero)
         break
+      case 'fish':
       case 'sleep':
       case 'loot':
       case 'gate':

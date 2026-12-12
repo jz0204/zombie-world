@@ -1,3 +1,4 @@
+import { initialOutdoors, type Outdoors } from './outdoors'
 import { initialTraining, type Training } from './skills'
 import { Random, type Point } from './math'
 import type { Bag } from './items'
@@ -40,7 +41,7 @@ export type Event =
   | { type: 'notice'; text: string; negative?: boolean; icon?: number }
   | { type: 'sound'; name: Sound; pan?: number }
   | { type: 'damage'; value: number; point: Point; hero: boolean }
-  | { type: 'loot' | 'sleep' | 'radio' | 'gate'; site: Site }
+  | { type: 'loot' | 'sleep' | 'radio' | 'gate' | 'fish'; site: Site }
   | { type: 'dead' | 'success' | 'save' }
 export type Sound =
   | 'hit'
@@ -49,6 +50,8 @@ export type Sound =
   | 'swing'
   | 'alarm'
   | 'drink'
+  | 'splash'
+  | 'cook'
   | 'eat'
   | 'bandage'
   | 'loot'
@@ -71,6 +74,7 @@ export type Run = {
   prologueSeen: boolean
   player: Player
   training: Training
+  outdoors: Outdoors
   enemies: Enemy[]
   clock: number
   elapsed: number
@@ -144,6 +148,7 @@ export function newRun(world: World): Run {
     cause: '',
     history: [],
     training: initialTraining(),
+    outdoors: initialOutdoors(),
     player: {
       jacket: 0,
       x: 0,

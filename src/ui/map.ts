@@ -1,5 +1,5 @@
-import { clamp, Random, TAU, turn, type Point } from '../game/math'
-import { VIEW_ANGLE, dryLand, lake, roads, SHORE, type World } from '../game/world'
+import { clamp, distance, Random, TAU, turn, type Point } from '../game/math'
+import { VIEW_ANGLE, lake, roads, SHORE, type World } from '../game/world'
 import { type Game, SIGNAL_RADIUS } from '../game/simulation'
 import { board, type Canvas } from '../render/atlas'
 
@@ -78,6 +78,14 @@ function terrain(world: World) {
       c.restore()
     }
   }
+  for (const pier of world.piers) {
+    c.save()
+    c.translate(pier.x, pier.z)
+    c.rotate(-pier.yaw)
+    c.fillStyle = '#b98658'
+    c.fillRect(-1.32, -0.3, 2.64, 6.4)
+    c.restore()
+  }
   for (let i = 0; i < 95000; i++) {
     c.fillStyle = rng.chance(0.5) ? '#e1c79218' : '#161d1427'
     c.fillRect(rng.range(-192, 192), rng.range(-192, 192), rng.range(0.06, 0.57), rng.range(0.09, 0.58))
@@ -95,6 +103,22 @@ function diamond(c: Canvas, p: Point, r: number, color: string) {
   c.fillRect(-r, -r, 2 * r, 2 * r)
   c.fillStyle = '#39301e'
   c.fillRect(-r * 0.46, -r * 0.46, r * 0.92, r * 0.92)
+  c.restore()
+}
+function fishingMarker(c: Canvas, p: Point, r: number, ready: boolean) {
+  c.save()
+  c.translate(p.x, p.z)
+  c.scale(r / 10, r / 10)
+  disc(c, 0, 0, 10, ready ? '#2b666b' : '#424e48', '#192620', 1.8)
+  c.strokeStyle = ready ? '#b9faff' : '#928e7d'
+  c.lineWidth = 1.35
+  c.beginPath()
+  c.moveTo(-7, 0)
+  c.bezierCurveTo(-3, -5.5, 2, -4.8, 7, 3)
+  c.lineTo(7, -3)
+  c.bezierCurveTo(2, 4.8, -3, 5.5, -7, 0)
+  c.stroke()
+  disc(c, -3.3, -0.35, 0.87, c.strokeStyle)
   c.restore()
 }
 function arrow(c: Canvas, p: Point, yaw: number, s: number) {
@@ -170,6 +194,12 @@ export class GameMap {
     vignette.addColorStop(1, '#101911ae')
     c.fillStyle = vignette
     c.fillRect(0, 0, 180, 180)
+    for (const pier of g.world.piers) fishingMarker(c, map(pier.site!), 7, !g.renewIn(pier.site!))
+    for (const plant of g.world.interact.nearby(g.p, 24)) {
+      if (plant.kind !== 'gather' || g.renewIn(plant)) continue
+      const p = map(plant)
+      disc(c, p.x, p.z, 2.43, '#c7ec77', '#2e3d1a', 1)
+    }
     for (const camp of [...g.camps, ...g.doors]) {
       const p = map(camp)
       disc(c, p.x, p.z, 3, '#9de8ae', '#272922')
@@ -229,7 +259,14 @@ export class GameMap {
         z = (e.clientY - rect.top - rect.height / 2) / this.scale + this.center.z
       const m = this.game.state.mark
       if (m && Math.hypot(m.x - x, m.z - z) < 15 / this.scale) this.game.state.mark = undefined
-      else if (dryLand(x, z)) this.game.state.mark = { x, z }
+      else {
+        const w = this.game.world
+        const nearby = [...w.piers.map((p) => p.site!), ...(this.zoom > 1.72 ? w.patches : [])]
+          .filter((site) => distance({ x, z }, site) * this.scale < (site.kind === 'fish' ? 12 : 6))
+          .sort((a, b) => distance(a, { x, z }) - distance(b, { x, z }))[0]
+        if (nearby) this.game.state.mark = { x: nearby.x, z: nearby.z }
+        else if (w.walkable({ x, z })) this.game.state.mark = { x, z }
+      }
       this.game.save()
       this.draw()
     }
@@ -257,7 +294,7 @@ export class GameMap {
     const c = this.canvas.getContext('2d')!,
       g = this.game
     c.scale(2, 2)
-    this.scale = (Math.min(w, h) / 342) * this.zoom
+    this.scale = ((Math.min(w, h) - 24) / 352) * this.zoom
     const map = this.plot(c, this.center, w, h, this.scale)
     c.fillStyle = '#17191537'
     c.fillRect(0, 0, w, h)
@@ -275,10 +312,24 @@ export class GameMap {
       text(c, label, p.x, p.z + 16, clr, 12)
     }
     for (const l of g.world.landmarks) {
+      if (this.scale < 1.1 && (l.name === '加油站' || l.name === '林间小屋')) continue
       if (l.icon === 'water' && this.zoom < 1.24) continue
       if (goal && Math.hypot(goal.x - l.x, goal.z - l.z) < 10) continue
       name(l, l.name, l.icon === 'water' ? '#ade4ee' : '#f1e7c9', 3.67)
     }
+    const lakeCenter = map(lake)
+    if (this.scale > 1.32) text(c, '明镜湖', lakeCenter.x, lakeCenter.z, '#b5e7ea', 12)
+    for (const pier of g.world.piers) {
+      const s = pier.site!,
+        p = map(s)
+      fishingMarker(c, p, w > 520 ? 10 : 8, !g.renewIn(s))
+      if (this.scale > 2.18) text(c, s.label, p.x, p.z - 19, '#a1e6ea', 12)
+    }
+    if (this.zoom > 1.72)
+      for (const plant of g.world.patches) {
+        const p = map(plant)
+        disc(c, p.x, p.z, 3.52, g.renewIn(plant) ? '#717564' : '#c3e378', '#29371e', 1.4)
+      }
     for (const door of g.doors) name(door, '庇护所', '#bfe886', 4.6)
     for (const camp of g.camps) name(camp, '营地', '#c1efac', 4.6)
     if (this.zoom > 1.72)

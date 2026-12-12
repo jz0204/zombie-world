@@ -1,4 +1,7 @@
 const paths = {
+  fish: '<path d="M2 12c3-4 6-6 10-6s7 4 10 10V8c-3 6-6 10-10 10S5 16 2 12Zm6-5 4-4 4 4M8 17l4 4 3-4M9 8q3 4 0 8"/><circle cx="6.5" cy="11.5" r=".8" fill="currentColor"/>',
+  leaf: '<path d="M20 3C16 7 4 1 4 13a7 7 0 0 0 7 7C23 20 18 9 20 3ZM3 22l11-12"/>',
+  pot: '<path d="M4 12h16v3a8 7 0 0 1-16 0zm-2 1h2m16 0h2M8 8C10 6 6 5 8 3m4 5c2-2-2-4 0-7m4 7c2-2-2-3 0-5"/>',
   character: '<circle cx="12" cy="7" r="4.5"/><path d="M3 22v-2a6 6 0 0 1 6-6h6a6 6 0 0 1 6 6v2z"/>',
   heart:
     '<path fill="currentColor" stroke="none" d="M11.9 21.1C9.1 18.2 1.3 13.6 1.3 7.9 1.3 1.6 9 .2 12 5.7 15.1.2 22.7 1.6 22.7 7.9 22.7 13.6 15.3 18.7 11.9 21.1Z"/>',
@@ -51,4 +54,6 @@ export type Icon = keyof typeof paths
 export const icon = (key: Icon, size = 20) =>
   `<svg class="i-${key}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[key]}</svg>`
 export const sprite = (n: number, cls = '') =>
-  `<span class="art ${cls}" style="--ax:${((n % 4) * 100) / 3}%;--ay:${(Math.floor(n / 4) * 100) / 3}%"></span>`
+  n >= 16
+    ? `<span class="art provisions ${cls}" style="--ax:${((n - 16) % 3) * 50}%;--ay:${Math.floor((n - 16) / 3) * 100}%"></span>`
+    : `<span class="art ${cls}" style="--ax:${((n % 4) * 100) / 3}%;--ay:${(Math.floor(n / 4) * 100) / 3}%"></span>`

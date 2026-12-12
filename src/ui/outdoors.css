@@ -1,0 +1,462 @@
+.panel-fish,
+.panel-sleep:has(.kitchen) {
+  width: min(94vw, 560px);
+}
+.panel-fish .panel-body {
+  padding: 0;
+}
+.panel-fish .close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  background: #151a15df;
+  margin: 0;
+}
+.lake-view {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  height: clamp(162px, 26dvh, 214px);
+  padding: 19px 24px 14px;
+  background:
+    linear-gradient(#101d1be6, transparent 39%, transparent 70%, #142522db),
+    url('./mirrorlake.webp') center / cover;
+  border-bottom: 1px solid #8779568c;
+  text-shadow:
+    0 2px 7px #110f0b,
+    0 1px 3px #151818;
+}
+.lake-view > div {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #f9e6bb;
+}
+.float {
+  position: absolute;
+  top: 67%;
+  left: 50%;
+  width: 44px;
+  height: 11px;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid #e4f4e9a3;
+  border-radius: 100%;
+}
+.float i {
+  position: absolute;
+  left: 50%;
+  height: 24px;
+  bottom: 4px;
+  width: 13px;
+  transform: translateX(-50%) rotate(6deg);
+  background: linear-gradient(#e64118 47%, #fff5ce 49%);
+  box-shadow: 0 1px 4px #121d1c;
+  border-radius: 50% 50% 35% 35%;
+  transition: height 0.15s;
+}
+.float i:before {
+  content: '';
+  position: absolute;
+  bottom: 92%;
+  left: 5px;
+  height: 11px;
+  width: 3px;
+  background: #f14312;
+}
+.bite .float i {
+  height: 9px;
+}
+.float:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid #d2ecd8;
+  border-radius: 100%;
+  animation: rings 2.2s ease-out infinite;
+}
+.bite .float:after {
+  animation-duration: 0.6s;
+}
+@keyframes rings {
+  from {
+    transform: scale(0.75);
+  }
+  to {
+    transform: scale(2.7);
+    opacity: 0;
+  }
+}
+.fishing-controls {
+  padding: 20px 26px 24px;
+}
+.cast-info {
+  min-height: 91px;
+}
+.cast-info p {
+  margin: 6px 0 0;
+}
+.cast-info kbd {
+  display: inline-flex;
+  vertical-align: middle;
+}
+.fishing-controls > .line:last-child {
+  margin-top: 18px;
+}
+.fishing-controls .action.primary {
+  min-width: 153px;
+}
+.fishing-controls .directions {
+  min-width: 132px;
+}
+.slow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: #cccab9;
+  min-height: 32px;
+}
+.slow i {
+  display: inline-block;
+  width: 35px;
+  padding: 3px;
+  height: 20px;
+  background: #484f46;
+  border-radius: 14px;
+}
+.slow i:after {
+  content: '';
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #f3ecd9;
+}
+.slow[aria-pressed='true'] i {
+  background: #789749;
+}
+.slow[aria-pressed='true'] i:after {
+  transform: translateX(15px);
+}
+.strike {
+  margin: 23px 3px 0;
+  height: 27px;
+  position: relative;
+  background: repeating-linear-gradient(90deg, #d4c8a521 0 1px, transparent 1px 5%), #101613;
+  border: 1px solid #968e7659;
+  border-radius: 4px;
+}
+.strike i {
+  position: absolute;
+  height: 100%;
+  left: var(--start);
+  width: var(--wide);
+  background: repeating-linear-gradient(130deg, #d1ffaf1a 0 3px, transparent 3px 8px), #62834b;
+  box-shadow: inset 0 0 0 1px #bcdb94;
+  border-radius: 2px;
+}
+.strike-now i {
+  background: #99d35c;
+  box-shadow: 0 0 16px #90d55954;
+}
+.strike b {
+  position: absolute;
+  top: -7px;
+  height: 39px;
+  left: var(--cursor);
+  background: #ffda7a;
+  width: 5px;
+  margin-left: -2.5px;
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1px #261f12,
+    0 0 6px #1a211a;
+}
+.strike b:before {
+  content: '';
+  border: 7px solid transparent;
+  border-top: 8px solid #ffda7a;
+  position: absolute;
+  top: -4px;
+  left: -4.5px;
+}
+.fish-result {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.fish-result .art {
+  width: 64px;
+}
+.fish-result p {
+  margin: 2px 0 0;
+}
+.field-guide {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #e9d5a731;
+}
+.panel-journal .field-guide h3 {
+  justify-content: flex-start;
+}
+.panel-journal .field-guide h3 small {
+  margin-left: auto;
+  font-size: 12px;
+}
+.field-guide p {
+  font-size: 13px;
+  line-height: 1.67;
+  margin: 10px 0 4px;
+}
+.directions {
+  display: flex;
+  gap: 6px;
+}
+.field-guide .directions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 10px;
+}
+.directions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: 1;
+  min-height: 39px;
+  padding: 4px 10px;
+  background: #222c27;
+  border: 1px solid #91a68f4d;
+  border-radius: 4px;
+  font-size: 13px;
+}
+.directions span {
+  margin-left: auto;
+  color: #bac8bd;
+  font: 600 16px var(--digits);
+}
+.directions .i-fish,
+.legend .i-fish {
+  color: #8ddcea;
+}
+.directions .i-water {
+  color: #84b7ff;
+}
+.directions .i-leaf,
+.legend .i-leaf {
+  color: #c6de71;
+}
+.directions .i-flame {
+  color: #f2a752;
+}
+.directions button:hover:not(:disabled) {
+  border-color: #87d8db;
+}
+.directions button:disabled {
+  opacity: 0.52;
+}
+.kitchen > p {
+  font-size: 13px;
+  margin: 8px 0 14px;
+}
+.dishes {
+  display: grid;
+  gap: 9px;
+}
+.meal {
+  display: grid;
+  grid-template-columns: 60px 1fr 80px;
+  gap: 13px;
+  align-items: center;
+  padding: 11px 12px;
+  background: #292d26;
+  border: 1px solid #aaa5833b;
+  border-radius: 5px;
+}
+.meal b {
+  font-size: 16px;
+}
+.nutrition,
+.nutrition span,
+.meal small,
+.camp-tracks,
+.camp-sleep,
+.camp-sleep > span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.nutrition {
+  margin: 5px 0;
+}
+.nutrition span {
+  gap: 4px;
+}
+.nutrition .i-food {
+  color: #ffac40;
+}
+.nutrition .i-heart {
+  color: #ed5347;
+}
+.nutrition .i-water {
+  color: #65c5ee;
+}
+.nutrition span:last-child {
+  color: #e4bc7b;
+}
+.meal small {
+  flex-wrap: wrap;
+  font-size: 12px;
+  gap: 2px 9px;
+}
+.meal .action {
+  padding: 2px 6px;
+  width: 100%;
+  font-size: 13px;
+  height: 39px;
+}
+.meal-actions .action + .action {
+  margin-top: 6px;
+  font-size: 12px;
+}
+.camp-tracks,
+.camp-sleep {
+  margin-top: 16px;
+  justify-content: space-between;
+}
+.camp-tracks .directions {
+  flex: 1;
+}
+.camp-sleep {
+  border-top: 1px solid #f1dea42b;
+  padding-top: 16px;
+}
+.camp-sleep .i-moon {
+  color: var(--gold);
+}
+@media (max-width: 520px) {
+  .kitchen > p {
+    margin-top: 16px;
+    line-height: 1.55;
+  }
+  .meal {
+    grid-template-columns: 44px 1fr 70px;
+    padding: 7px;
+    gap: 8px;
+  }
+  .meal b {
+    font-size: 14px;
+  }
+  .meal small {
+    font-size: 11px;
+    gap: 2px 6px;
+  }
+  .nutrition {
+    gap: 4px 7px;
+    flex-wrap: wrap;
+  }
+  .nutrition span {
+    gap: 2px;
+    font-size: 12px;
+  }
+  .nutrition svg {
+    width: 12px;
+  }
+  .camp-tracks > small {
+    display: none;
+  }
+  .camp-tracks button {
+    gap: 3px;
+    padding: 4px 5px;
+  }
+  .camp-tracks button span {
+    font-size: 14px;
+    margin-left: 1px;
+  }
+  .camp-sleep > span {
+    gap: 5px;
+  }
+  .camp-sleep .action {
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  .panel-fish .close {
+    top: 12px;
+    right: 12px;
+  }
+  .lake-view {
+    padding: 17px 15px 13px;
+  }
+  .lake-view > div {
+    font-size: 12px;
+  }
+  .fishing-controls {
+    padding: 14px 15px 17px;
+  }
+  .cast-info {
+    min-height: 111px;
+  }
+  .cast-info p {
+    font-size: 13px;
+  }
+  .legend {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .legend span {
+    gap: 3px;
+  }
+  .legend .action {
+    padding: 0 5px;
+  }
+}
+@media (max-width: 365px) {
+  .legend .forage-symbol {
+    display: none;
+  }
+  .meal {
+    grid-template-columns: 1fr 68px;
+  }
+  .meal > .art {
+    display: none;
+  }
+}
+@media (max-height: 470px) {
+  .lake-view {
+    height: 112px;
+    padding: 13px 16px 8px;
+  }
+  .lake-view > div {
+    font-size: 12px;
+  }
+  .cast-info {
+    min-height: 80px;
+  }
+  .cast-info p {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .fishing-controls {
+    padding: 10px 14px;
+  }
+  .fishing-controls > .line:last-child {
+    margin-top: 8px;
+  }
+  .fishing-controls .action {
+    height: 37px;
+  }
+  .fish-result .art {
+    width: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .float:after {
+    animation: none;
+  }
+  .float i {
+    transition: none;
+  }
+}

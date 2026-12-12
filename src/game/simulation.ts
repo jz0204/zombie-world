@@ -14,7 +14,8 @@ import {
   type Sound,
   type Enemy,
 } from './state'
-import { collide, type World, type Site } from './world'
+import { collide, dryLand, type World, type Site } from './world'
+import { Cast, meals, fishRenewal, greensRenewal, type Dish } from './outdoors'
 import { abilities, canTrain, points, rank, xpAwards, type Ability } from './skills'
 import { jackets } from './appearance'
 import { route } from './path'
@@ -29,6 +30,7 @@ export class Game {
   nearby: Enemy[] = []
   private paths = new Map<number, Point[]>()
   private rng: Random
+  private fishing?: { site: Site; cast: Cast }
   private stepSound = 0
   private noise = 0
   private autoSave = 0
@@ -47,6 +49,7 @@ export class Game {
     this.state = newRun(this.world)
     this.events.length = 0
     this.paths.clear()
+    this.fishing = undefined
     this.rng = new Random(42)
     this.stepSound = this.noise = this.autoSave = this.coastalWarning = 0
     this.exhausted = false
@@ -226,6 +229,12 @@ export class Game {
         this.save()
         break
       }
+      case 'fish':
+        this.events.push({ type: 'fish', site })
+        break
+      case 'gather':
+        this.gather(site)
+        break
       case 'camp':
       case 'bed':
         this.events.push({ type: 'sleep', site })
@@ -302,6 +311,8 @@ export class Game {
   }
   craftError(id: Item) {
     const recipe = recipes.find((r) => r.item === id)!
+    if (!recipe) return '无法制作'
+    if (id === 'rod' && this.bag.rod) return '已携带'
     if (id === 'pack' && this.bag.pack) return '已扩容'
     if (id === 'repair' && this.p.durability === MAX_AXE) return '耐久已满'
     if (contents(recipe.cost).some((item) => count(this.bag, item) < count(recipe.cost, item)))
@@ -369,6 +380,29 @@ export class Game {
         this.sound('bandage')
         break
       }
+      case 'roast':
+      case 'stew':
+      case 'soup': {
+        const meal = meals[id],
+          outdoors = this.state.outdoors
+        const until = this.state.clock + meal.hours * 60
+        if (
+          p.food >= 99 &&
+          (!meal.water || p.water >= 99) &&
+          p.hp >= 100 &&
+          outdoors.fedUntil >= until - 0.01
+        ) {
+          this.note('已经吃饱，保留这份食物吧')
+          return false
+        }
+        p.food = Math.min(100, p.food + meal.food)
+        p.water = Math.min(100, p.water + meal.water)
+        p.hp = Math.min(100, p.hp + meal.hp)
+        outdoors.fedUntil = Math.max(outdoors.fedUntil, until)
+        this.sound('eat')
+        this.note(items[id].name + '  ·  饱腹至 ' + clockText(outdoors.fedUntil), false, items[id].icon)
+        break
+      }
       case 'can':
         if (p.food >= 99) {
           this.note('饱食度已满')
@@ -395,6 +429,8 @@ export class Game {
             (point) =>
               !this.world.room(point, 1.1) &&
               this.world.free(point, 0.94) &&
+              dryLand(point.x, point.z) &&
+              this.world.piers.every((pier) => distance(pier, point) > 1.6) &&
               this.world.pathClear(p, point, 0.56) &&
               this.camps.every((c) => distance(point, c) > 4),
           )
@@ -410,7 +446,7 @@ export class Game {
           label: '营火',
           stock: {},
         })
-        this.note('营地建成，靠近营火可以休息', false, 10)
+        this.note('营地建成，靠近营火可以烹饪和休息', false, 10)
         this.sound('good')
         this.log('建立了营地')
         if (this.camps.length === 1) this.gainExperience(xpAwards.camp)
@@ -420,6 +456,93 @@ export class Game {
         return false
     }
     change(this.bag, id, -1)
+    this.save()
+    return true
+  }
+  get fedMinutes() {
+    return Math.max(0, Math.ceil(this.state.outdoors.fedUntil - this.state.clock))
+  }
+  renewIn(site: Site) {
+    return Math.max(0, Math.ceil((this.state.outdoors.ready[site.id] ?? 0) - this.state.clock))
+  }
+  private harvest(site: Site, id: 'fish' | 'greens', minutes: number) {
+    change(this.bag, id, 1)
+    this.state.outdoors.ready[site.id] = this.state.clock + minutes
+    this.note(items[id].name + ' +1', false, items[id].icon)
+    this.gainExperience(id === 'fish' ? 6 : 2)
+    this.save()
+  }
+  private gather(site: Site) {
+    if (this.dead || site.kind !== 'gather' || !this.interactables.includes(site)) return
+    const wait = this.renewIn(site)
+    if (wait) {
+      this.note('野菜还在生长，' + clockText(this.state.outdoors.ready[site.id]) + ' 后可采集')
+      return
+    }
+    if (this.weight + items.greens.weight > this.limit + 0.001) {
+      this.note('负重已满，需要腾出 0.2 kg', true)
+      return
+    }
+    this.state.outdoors.greens++
+    this.harvest(site, 'greens', greensRenewal)
+    this.sound('bag')
+  }
+  fishingError(site: Site) {
+    if (this.dead || site.kind !== 'fish' || !this.interactables.includes(site)) return '请走到栈桥尽头'
+    if (this.state.active) return '信号传输期间无法垂钓'
+    if (this.danger || this.threatNearby) return '附近有感染者，先脱离危险'
+    if (this.p.bleed > 0) return '还在流血，先包扎伤口'
+    if (this.renewIn(site)) return '鱼群已经散开，' + clockText(this.state.outdoors.ready[site.id]) + ' 后再来'
+    if (this.weight + items.fish.weight > this.limit + 0.001) return '负重已满，需要腾出 0.6 kg'
+    return ''
+  }
+  beginFishing(site: Site, slow: boolean) {
+    const reason = this.fishingError(site)
+    if (reason) {
+      this.note(reason, true)
+      return
+    }
+    const cast = new Cast(!!this.bag.rod, slow, this.state.clock + site.x + site.z + this.state.outdoors.fish)
+    this.fishing = { site, cast }
+    this.sound('splash')
+    return cast
+  }
+  reel(site: Site, cast: Cast) {
+    if (this.fishing?.site !== site || this.fishing.cast !== cast || cast.over || this.fishingError(site))
+      return false
+    const success = cast.reel()
+    this.sound(success ? 'splash' : 'switch')
+    if (cast.over) this.fishing = undefined
+    if (cast.landed) {
+      const s = this.state.outdoors
+      s.fish++
+      s.longest = Math.max(s.longest, cast.length)
+      this.log('在' + site.label + '钓到一条 ' + cast.length + ' 厘米的鳟鱼')
+      this.harvest(site, 'fish', fishRenewal)
+    }
+    return success
+  }
+  cookError(site: Site, id: Dish) {
+    if (this.dead || site.kind !== 'camp' || !this.interactables.includes(site)) return '靠近营火'
+    const cost = meals[id].cost
+    if (contents(cost).some((item) => count(this.bag, item) < count(cost, item))) return '缺食材'
+    if (kg(this.bag) - kg(cost) + items[id].weight > this.limit + 0.001) return '负重不足'
+    return ''
+  }
+  cook(site: Site, id: Dish) {
+    const error = this.cookError(site, id)
+    if (error) {
+      this.note(error, true)
+      return false
+    }
+    const cost = meals[id].cost
+    for (const item of contents(cost)) change(this.bag, item, -count(cost, item))
+    change(this.bag, id, 1)
+    this.state.outdoors.cooked++
+    this.sound('cook')
+    this.log('在营火旁做了' + items[id].name)
+    this.note(items[id].name + ' +1  ·  已放入背包', false, items[id].icon)
+    this.gainExperience(3)
     this.save()
     return true
   }
@@ -469,19 +592,19 @@ export class Game {
       if (Math.abs(door.x - p.x) < 1.65 && Math.abs(door.z - p.z) < 0.7)
         collide(p, r, { ...door, hw: 1.12, hd: 0.158, cos: 1, sin: 0, wall: true }, true)
   }
+  private get threatNearby() {
+    return this.nearby.some(
+      (e) =>
+        e.hp > 0 &&
+        distance(e, this.p) < 6.2 &&
+        !this.gateBetween(e, this.p) &&
+        this.world.pathClear(e, this.p, 0.1, true),
+    )
+  }
   get restError() {
     if (this.state.active) return '信号传输期间不能休息'
     if (this.p.bleed > 0) return '受伤流血，先用绷带止血'
-    if (
-      this.nearby.some(
-        (e) =>
-          e.hp > 0 &&
-          distance(e, this.p) < 6.2 &&
-          !this.gateBetween(e, this.p) &&
-          this.world.pathClear(e, this.p, 0.1, true),
-      )
-    )
-      return '附近有感染者，无法休息'
+    if (this.threatNearby) return '附近有感染者，无法休息'
     if (this.p.food <= 18 || this.p.water <= 23) return '休息前需要补充食物和水分'
     return ''
   }
@@ -587,7 +710,7 @@ export class Game {
     const f = p.running ? 1.52 : p.walk > 0.4 ? 1.13 : 1
     const food = p.food,
       water = p.water
-    p.food = Math.max(0, p.food - dt * MINUTES_PER_SECOND * 0.122 * f)
+    p.food = Math.max(0, p.food - dt * MINUTES_PER_SECOND * 0.122 * f * (this.fedMinutes ? 0.5 : 1))
     p.water = Math.max(0, p.water - dt * MINUTES_PER_SECOND * 0.158 * f)
     if (food >= 20 && p.food < 20) this.note('感到饥饿，吃点东西', true, 4)
     if (water >= 20 && p.water < 20) this.note('感到口渴，需要喝水', true, 3)

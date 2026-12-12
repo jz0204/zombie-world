@@ -150,6 +150,8 @@ test('Meshes are shared but outfit, gear visibility, breathing and poses are ind
   assert(size.y > 2.17 && size.y < 2.38)
   hero.pose({ ...base, bag: { pack: 1, radio: 1 } })
   assert.equal(visible(), without + 2)
+  hero.pose({ ...base, bag: { pack: 1, radio: 1, rod: 1 } })
+  assert.equal(visible(), without + 3)
   hero.dispose()
   for (let i = -1; i < 6; i++) {
     const actor = new Actor(rigFor(i), i < 0)

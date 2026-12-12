@@ -199,22 +199,27 @@ export class Hud {
     this.marker($('#manualPin'), s.mark, 1.16)
     const action = $('#interact')
     toggle(action, !!site)
-    const current = site?.id || ''
+    const growing = site?.kind === 'gather' && !!this.game.renewIn(site)
+    const current = (site?.id || '') + (growing ? '-wait' : '')
     if (site && this.title !== current) {
       action.innerHTML =
         keycap('E') +
-        (site.kind === 'loot'
-          ? '搜寻'
-          : site.kind === 'bed' || site.kind === 'camp'
-            ? '休息 · '
-            : site.kind === 'gate'
-              ? '查看'
-              : '使用') +
+        {
+          loot: '搜寻',
+          bed: '休息 · ',
+          camp: '烹饪或休息 · ',
+          fish: '垂钓 · ',
+          gate: '查看',
+          well: '使用',
+          tower: '使用',
+          gather: growing ? '生长中 · ' : '采集',
+        }[site.kind] +
         site.label
     }
     this.title = current
     const status = [
       p.crouch ? '潜行' : '',
+      this.game.fedMinutes ? '饱腹 ' + this.game.fedMinutes + ' 分' : '',
       p.bleed ? '流血' : '',
       p.food < 20 ? '饥饿' : '',
       p.water < 20 ? '口渴' : '',
@@ -228,7 +233,10 @@ export class Hud {
       $('#conditions').innerHTML = status
         .split('|')
         .filter(Boolean)
-        .map((i) => `<span class="${['潜行', '手电筒'].includes(i) ? 'active' : ''}">${i}</span>`)
+        .map(
+          (i) =>
+            `<span class="${['潜行', '手电筒'].includes(i) || i.startsWith('饱腹') ? 'active' : ''}">${i}</span>`,
+        )
         .join('')
     }
     for (const id of slots) {

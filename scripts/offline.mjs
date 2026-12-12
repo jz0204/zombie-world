@@ -50,7 +50,9 @@ const html = entry
 if (
   /<(?:link|script)\b[^>]*\b(?:src|href)="(?!data:)/.test(html) ||
   !html.includes('<script type="module">') ||
-  !['supplies', 'valley', 'radio', 'home', 'market', 'key', 'reply'].every((name) => artwork.has(name))
+  !['supplies', 'provisions', 'mirrorlake', 'valley', 'radio', 'home', 'market', 'key', 'reply'].every((name) =>
+    artwork.has(name),
+  )
 )
   throw Error('Offline build still has external dependencies or is missing the game')
 writeFileSync(asset('Pinefall.html'), html)

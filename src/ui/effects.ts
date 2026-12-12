@@ -44,7 +44,8 @@ export class Effects {
       target = g.objective.target,
       closest = g.closest
     for (const site of g.nearbySites(5.6)) {
-      if (site.kind !== 'loot' || site.room !== room || g.empty(site)) continue
+      if (site.kind !== 'loot' && site.kind !== 'gather' && site.kind !== 'fish') continue
+      if (site.room !== room || g.empty(site) || g.renewIn(site)) continue
       const selected = site.id === closest?.id
       if (!selected && site.id === target?.id) continue
       const a = this.view.screen(site, site.height ?? (site.id.startsWith('supply') ? 1.18 : 0.69))
@@ -54,7 +55,8 @@ export class Effects {
       c.save()
       c.translate(a.x, a.y)
       c.globalAlpha = selected ? 1 : 0.4 + flash * 0.47
-      c.fillStyle = selected ? '#ffd269' : '#fff4c9'
+      c.fillStyle =
+        site.kind === 'gather' ? '#c4f75a' : site.kind === 'fish' ? '#90edf4' : selected ? '#ffd269' : '#fff4c9'
       c.strokeStyle = '#271c0cbd'
       c.lineWidth = 1.8
       c.beginPath()
@@ -176,18 +178,45 @@ export class Effects {
         this.glow(beacon.x, beacon.y, scale * 1.01, '255,191,67', 0.35 + power * 0.53)
       }
     } else this.layer.hidden = true
+    for (const pier of g.world.piers) {
+      const { x, y } = view.screen(offset(offset(pier, pier.yaw, 7.49), pier.yaw - Math.PI / 2, 0.78))
+      if (x < -100 || x > w + 100 || y < -100 || y > h + 100) continue
+      const alive = !g.renewIn(pier.site!)
+      for (let j = 0; j < 3; j++) {
+        const phase = (t * (alive ? 0.53 : 0.21) + j / 3) % 1,
+          radius = (0.17 + 0.82 * phase) * scale
+        c.beginPath()
+        c.ellipse(x, y, radius, radius * 0.63, 0, 0, TAU)
+        c.strokeStyle = 'rgba(201,243,232,' + (1 - phase) * (alive ? 0.78 : 0.31) + ')'
+        c.lineWidth = Math.max(1, scale * 0.018)
+        c.stroke()
+      }
+    }
     for (const camp of g.camps) {
       const a = view.screen(camp, 0.6)
       if (a.x < 0 || a.y < 0 || a.x > w || a.y > h) continue
       if (night) this.pool(a.x, a.y, scale * 6, night)
       this.glow(a.x, a.y, scale * (3.1 + 0.22 * Math.sin(t * 16)), '250,146,39', 0.47)
+      for (let j = 0; j < 9; j++) {
+        const rise = (t * 0.67 + j * 0.29) % 1
+        c.fillStyle = 'rgba(238,229,196,' + 0.17 * (1 - rise) + ')'
+        c.beginPath()
+        c.arc(
+          a.x + scale * (0.14 * Math.sin(j * 3.71 + rise * 4.1) + rise * 0.3),
+          a.y - scale * (0.47 + rise * 1.26),
+          scale * (0.07 + 0.145 * rise),
+          0,
+          TAU,
+        )
+        c.fill()
+      }
       for (let j = 0; j < 24; j++) {
         const k = (t * 1.78 + j * 0.387) % 1
         c.fillStyle = k > 0.6 ? '#ff8325c8' : j % 2 ? '#ffd748c6' : '#ffef9ed5'
         c.beginPath()
         c.arc(
           a.x + scale * 0.35 * Math.sin(j * 276.34 + t * 5) * (1 - k),
-          a.y - scale * (1.4 * k - 0.32),
+          a.y - scale * (0.59 * k - 0.41),
           scale * 0.281 * (1 - k),
           0,
           TAU,

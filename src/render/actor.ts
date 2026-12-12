@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Geo, type V } from './geometry'
 import { faceModel } from './faces'
-import { armParts, bedroll, legParts, outfit, radio, torso } from './wardrobe'
+import { armParts, bedroll, legParts, outfit, radio, torso, travelRod } from './wardrobe'
 import { footstep, hipLimit, solveLeg, shinLength, thighLength } from './gait'
 import { angleDelta, clamp } from '../game/math'
 import type { Bag } from '../game/items'
@@ -43,7 +43,7 @@ export function makeRig(skinId: number, jacket = 0) {
     torso: torso(clothes),
     head: faceModel(skinId),
     limbs: [-1, 1].map((s) => ({ ...legParts(clothes, s), ...armParts(clothes, s) })),
-    gear: skinId < 0 ? { tool: equippedProp(), pack: bedroll(), radio: radio() } : undefined,
+    gear: skinId < 0 ? { tool: equippedProp(), pack: bedroll(), radio: radio(), rod: travelRod() } : undefined,
   }
 }
 export type Rig = ReturnType<typeof makeRig>
@@ -78,7 +78,7 @@ export class Actor {
   private forearms: T.Mesh[] = []
   private calves: T.Mesh[] = []
   private feet: T.Mesh[] = []
-  private gear?: { tool: T.Mesh; pack: T.Mesh; radio: T.Mesh }
+  private gear?: { tool: T.Mesh; pack: T.Mesh; radio: T.Mesh; rod: T.Mesh }
   private mat = new T.MeshLambertMaterial({ vertexColors: true })
   private run = 0
   private crouch = 0
@@ -120,6 +120,7 @@ export class Actor {
       this.gear = {
         tool: join(this.forearms[0], rig.gear.tool, 0, -0.372, 0.017),
         pack: join(this.body, rig.gear.pack, 0, 0, 0),
+        rod: join(this.body, rig.gear.rod, 0, 0, 0),
         radio: join(this.body, rig.gear.radio, 0, 0, 0),
       }
       this.gear.tool.scale.setScalar(0.87)
@@ -231,6 +232,7 @@ export class Actor {
     }
     if (this.gear) {
       this.gear.pack.visible = !!p.bag?.pack
+      this.gear.rod.visible = !!p.bag?.rod
       this.gear.radio.visible = !!p.bag?.radio
       this.gear.tool.visible = !!p.armed && !p.down
       this.gear.tool.rotation.set(0.347 + hit * 0.49, -0.74 + hit * 0.86, -0.54)

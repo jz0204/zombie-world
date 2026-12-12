@@ -67,7 +67,8 @@ export class Input {
       if (paused() && e.code === 'Enter' && document.activeElement?.matches('button')) return
       e.preventDefault()
       if (e.repeat) return
-      if (cmd) command(cmd)
+      if (e.code === 'Space' && paused() && document.querySelector('.panel-fish')) command('reel')
+      else if (cmd) command(cmd)
       else if (!paused()) {
         if (e.code === 'Space') this.autoTap = true
         this.held.add(e.code)

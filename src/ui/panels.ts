@@ -1,4 +1,6 @@
 import { canDrop, contents, count, items, recipes, type Item } from '../game/items'
+import { dishes, isDish } from '../game/outdoors'
+import { Fishing, fieldGuide, kitchen, trackResource } from './outdoors'
 import { clues, deliveries, foundClues, mailCount, summary } from '../game/story'
 import { START, MAX_AXE, timeText } from '../game/state'
 import { type Game } from '../game/simulation'
@@ -16,13 +18,14 @@ export type Page =
   | 'loot'
   | 'pause'
   | 'sleep'
+  | 'fish'
   | 'gate'
   | 'radio'
   | 'help'
   | 'dead'
   | 'success'
   | 'restart'
-const usable: Item[] = ['axe', 'light', 'water', 'bandage', 'can', 'kit', 'fire']
+const usable: Item[] = ['axe', 'light', 'water', 'bandage', 'can', 'kit', 'fire', ...dishes]
 const navs: Page[] = ['bag', 'craft', 'journal', 'map', 'character']
 const action = (key: string, name: string, symbol?: Icon, extra = '') =>
   `<button data-action="${key}" class="action ${extra}">${symbol ? icon(symbol, 18) : ''}${name}</button>`
@@ -42,6 +45,7 @@ const help = [
   ['鼠标左键', '定向攻击', '朝指针方向挥击，可按住连击'],
   ['Space', '自动瞄准', '攻击范围内最近的感染者'],
   ['E', '互动 / 全部拿取', '靠近物资、床铺、营火或水井使用'],
+  ['E / 空格', '垂钓', '在栈桥尽头互动，游标进入绿色区域时提竿和收线'],
   ['1 – 5', '快捷栏', '收放消防斧、包扎、喝水、进食、照明'],
   ['B / Tab', '背包', '使用、丢下物品或查看状态'],
   ['K', '制作', '制作绷带、修理装备、搭建营地'],
@@ -56,6 +60,7 @@ export class Panels {
   page?: Page
   site?: Site
   private character = new Character()
+  private fishing = new Fishing()
   private selected: Item = 'axe'
   private recipe: Item = 'fire'
   private overlay: HTMLElement
@@ -71,6 +76,7 @@ export class Panels {
     if (this.g.dead && page !== 'dead' && page !== 'restart') return
     if (page === 'help' || page === 'restart') this.previous = this.page
     if (this.page !== page) $('#notices').replaceChildren()
+    if (page === 'fish') this.fishing.reset()
     this.page = page
     if (site) this.site = site
     this.render()
@@ -244,12 +250,12 @@ export class Panels {
         })
         .join(
           '',
-        )}</div><div class="line journal-links">${action('prologue', '重温序章', 'film')}${state.won ? action('ending', '重温终章', 'film') : ''}${action('map', '查看地图', 'map', 'primary')}</div>${mailbox}</section>
+        )}</div><div class="line journal-links">${action('prologue', '重温序章', 'film')}${state.won ? action('ending', '重温终章', 'film') : ''}${action('map', '查看地图', 'map', 'primary')}</div>${fieldGuide(this.g)}${mailbox}</section>
       <aside>
       <h3>沿途线索<small>${found.length} / ${clues.length}</small></h3>
       <div class="archive">${cards}</div>
       <h3>生存记录</h3><div class="log">${state.history.map((i) => '<p>' + i + '</p>').join('') || '<p>第 1 天  16:20   抵达松溪镇</p>'}</div>
-      <details class="survival-tips"><summary>生存贴士${icon('hide', 16)}</summary><p>木料堆和碎布可用来制作营火。在室外放置后，可以休息 8 小时。</p><p>在住宅门口互动，可用木材和零件加固入口。在背包中存放的物品会留在原地。</p><p>放大地图寻找水井，可以打水。</p></details></aside></div>${this.stats()}`
+      <details class="survival-tips"><summary>生存贴士${icon('hide', 16)}</summary><p>木料堆和碎布可用来制作营火。在室外放置后，可以烹饪或休息 8 小时。</p><p>在住宅门口互动，可用木材和零件加固入口。在背包中存放的物品会留在原地。</p><p>放大地图寻找水井，可以打水。</p></details></aside></div>${this.stats()}`
   }
   private mapPanel() {
     return `<div class="map-paper"><canvas id="bigmap"></canvas>
@@ -257,6 +263,7 @@ export class Panels {
       </div>
       <div class="legend">
        <span>${icon('task', 15)} 目标</span><span>${icon('pin', 15)} 标记</span>
+       <span>${icon('fish', 16)} 钓点</span><span class="forage-symbol">${icon('leaf', 16)} 野菜</span>
        <small>拖动浏览 · 点击标记地点</small>
        ${action('unmark', '清除标记')}
       </div>`
@@ -300,7 +307,10 @@ export class Panels {
         ${error ? '<p class="lack">' + error + '</p>' : ''}
         <div class="line">${action('close', '返回')}${error ? '' : action('wall', hp ? '拆除路障' : '加固入口', 'craft', 'primary')}</div>`
       }
+      case 'fish':
+        return this.fishing.html(g, this.site!)
       case 'sleep':
+        if (this.site?.kind === 'camp') return kitchen(g, this.site)
         return `${header('moon', '休息 8 小时')}<p>在${this.site!.label}旁休息可以恢复 46 点生命和全部体力，将消耗 18 点饱食度和 23 点水分。</p>${g.restError ? '<p class="lack">' + g.restError + '</p>' : ''}<div class="line">${action('close', '返回')}${g.restError ? '' : action('rest', '开始休息', 'moon', 'primary')}</div>`
       case 'radio': {
         const can = g.bag.radio && g.bag.fuse && g.bag.battery && !g.state.won && !g.state.active
@@ -317,6 +327,7 @@ export class Panels {
   }
   update(dt: number) {
     if (this.page === 'character') this.character.update(dt)
+    if (this.page === 'fish') this.fishing.update(dt, this.overlay)
   }
   render() {
     const page = this.page
@@ -338,11 +349,36 @@ export class Panels {
     if (page === 'character') this.character.attach(this.g, this.overlay)
     if (page === 'map') this.hud.map.attach($('#bigmap'))
   }
-  do(actionName: string, arg: Item): boolean {
+  do(actionName: string, value?: string): boolean {
     const g = this.g
+    const arg = value as Item
+    if (
+      ['select', 'recipe', 'make', 'drop', 'use', 'cook', 'taste'].includes(actionName) &&
+      !Object.hasOwn(items, arg)
+    )
+      return false
     switch (actionName) {
+      case 'track':
+        if (value && trackResource(g, value)) this.hide()
+        break
+      case 'fire-recipe':
+        this.recipe = 'fire'
+        this.show('craft')
+        return true
+      case 'slow':
+        if (this.page === 'fish') this.fishing.toggleSpeed()
+        break
+      case 'reel':
+        if (this.page === 'fish' && this.site) this.fishing.input(g, this.site)
+        break
+      case 'cook':
+        if (this.page === 'sleep' && this.site && isDish(arg)) g.cook(this.site, arg)
+        break
+      case 'taste':
+        if (this.page === 'sleep' && isDish(arg)) g.use(arg)
+        break
       case 'train':
-        if (this.page === 'character') g.train(arg)
+        if (this.page === 'character' && value) g.train(value)
         break
       case 'jacket':
         if (this.page === 'character') g.setJacket(Number(arg))
@@ -363,7 +399,7 @@ export class Panels {
         if (g.use(arg) && arg === 'fire') this.hide()
         break
       case 'take':
-        if (this.site && g.take(this.site, arg)) this.hide()
+        if (this.page === 'loot' && this.site && g.take(this.site, arg)) this.hide()
         break
       case 'wall':
         g.reinforce(this.site!)

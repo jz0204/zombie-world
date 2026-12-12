@@ -158,6 +158,10 @@ kbd {
   flex-direction: column;
   gap: 21px;
 }
+.art.provisions {
+  background-image: url('./provisions.webp');
+  background-size: 300% 200%;
+}
 .health-box {
   display: flex;
   gap: 13px;

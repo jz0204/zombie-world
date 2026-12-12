@@ -463,6 +463,7 @@ export class GroundPainter {
 export function detail(world: World, p: Point) {
   const g = new Geo(),
     rng = new Random(seedAt(p.x, p.z))
+  const nearPier = world.piers.some((pier) => Math.hypot(pier.x - p.x, pier.z - p.z) < 16)
   const leafColors = [0x986021, 0xd98129, 0xc67827, 0xdb9d3c, 0x773619, 0xd7b039, 0x70512b]
   const greens = [0x757c37, 0x909042, 0xac9e55, 0x898637, 0x657330, 0x545e28, 0xa5a441]
   for (let i = 0; i < 1250; i++) {
@@ -471,6 +472,7 @@ export function detail(world: World, p: Point) {
       d = roadDist(x, z)
     if (!dryLand(x, z) || world.room({ x, z }, 0.03) || (x > 25.7 && x < 37.3 && z > -123.3 && z < -114.2))
       continue
+    if (nearPier && world.onPier({ x, z }, 0.51)) continue
     const beach = Math.hypot(x, z) > SHORE - 1.73 || Math.hypot(x - lake.x, z - lake.z) < 27.73
     if (beach && rng.chance(0.32)) {
       g.orb(x, 0.042, z, 0.216, 0.153, 0.186, rng.choice([0x91866a, 0xb0a07d, 0x5b5849]), 1)
@@ -507,7 +509,7 @@ export function detail(world: World, p: Point) {
   for (let i = 0; i < 34; i++) {
     const x = p.x + rng.range(-6, 6),
       z = p.z + rng.range(-6, 6)
-    if (roadDist(x, z) > 2.05 || !dryLand(x, z)) continue
+    if (roadDist(x, z) > 2.05 || !dryLand(x, z) || (nearPier && world.onPier({ x, z }, 0.51))) continue
     if (rng.chance(0.68))
       g.orb(
         x,

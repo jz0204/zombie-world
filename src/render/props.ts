@@ -1,6 +1,7 @@
 import { Random, TAU, seedAt } from '../game/math'
 import type { Prop } from '../game/world'
 import { Geo, tint, type V } from './geometry'
+import { kettle, pier, wildGreens } from './lakeside'
 import { vehicle } from './vehicle'
 import { plant } from './nature'
 import { labels } from './atlas'
@@ -17,11 +18,15 @@ export function propGeometry(g: Geo, p: Prop) {
     tube = g.tube.bind(g)
   const both = [-1, 1]
   switch (t) {
+    case 'pier':
+      pier(g, r)
+      break
     case 'tree':
     case 'bush':
     case 'pine':
     case 'rock':
-      plant(g, p, r)
+      if (p.site?.kind === 'gather') wildGreens(g, r)
+      else plant(g, p, r)
       break
     case 'wreck':
       vehicle(g, { ...p, type: 'car' })
@@ -324,6 +329,7 @@ export function propGeometry(g: Geo, p: Prop) {
 }
 
 export function campModel(g: Geo) {
+  kettle(g)
   for (let i = 0; i < 12; i++) {
     const a = (i * TAU) / 12
     g.orb(

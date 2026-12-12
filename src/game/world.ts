@@ -1,4 +1,4 @@
-import { Grid, Random, clamp, dist2, distance, seedAt, sq, type Point } from './math'
+import { Grid, Random, clamp, dist2, distance, offset, seedAt, turn, sq, type Point } from './math'
 import type { Bag, Item } from './items'
 
 export const VIEW_ANGLE = -0.57
@@ -47,6 +47,7 @@ export type PropType =
   | 'radio'
   | 'graves'
   | 'boat'
+  | 'pier'
   | 'wreck'
   | 'table'
   | 'cabinet'
@@ -78,7 +79,7 @@ export type Site = Point & {
   id: string
   label: string
   radius: number
-  kind: 'loot' | 'bed' | 'well' | 'tower' | 'camp' | 'gate'
+  kind: 'loot' | 'bed' | 'well' | 'tower' | 'camp' | 'gate' | 'fish' | 'gather'
   stock: Bag
   room?: number
   height?: number
@@ -163,6 +164,8 @@ export class World {
   interact = new Grid<Site>()
   solids = new Grid<Bounds>()
   spawns: EnemySpawn[] = []
+  piers: Prop[] = []
+  patches: Site[] = []
   landmarks: Landmark[] = []
   random = new Random(38101)
   private nth = 0
@@ -174,6 +177,41 @@ export class World {
     this.forest()
     this.furnish()
     this.infected()
+    this.fishingAndForage()
+  }
+
+  // Add new locations last to keep every generated loot id and enemy spawn stable.
+  private fishingAndForage() {
+    const pier = (id: string, label: string, degrees: number, coast = false) => {
+      const angle = (degrees * Math.PI) / 180,
+        yaw = angle + (coast ? 0 : Math.PI)
+      const start = offset(coast ? { x: 0, z: 0 } : lake, angle, coast ? 169.5 : 28.6)
+      const p = this.prop('pier', start.x, start.z, yaw)
+      this.piers.push(p)
+      this.site(p, label, {}, 2.65, 'fish', id, offset(p, yaw, 4.4))
+    }
+    pier('eastPier', '明镜湖东栈桥', 130)
+    pier('westPier', '明镜湖西栈桥', 265)
+    pier('southPier', '明镜湖南栈桥', 60)
+    pier('bayPier', '松湾海钓台', 0, true)
+
+    for (const bush of this.props) {
+      if (bush.type !== 'bush' || bush.site || !this.free(bush, 0.45)) continue
+      if (this.interact.nearby(bush, 12).some((s) => distance(s, bush) < (s.kind === 'gather' ? 19 : 3.4)))
+        continue
+      this.patches.push(this.site(bush, '野菜', {}, 1.78, 'gather', 'greens' + bush.id))
+    }
+  }
+  onPier(p: Point, margin = 0) {
+    for (const pier of this.piers) {
+      if (dist2(p, pier) > 56) continue
+      const local = turn(p.x - pier.x, p.z - pier.z, -pier.yaw)
+      if (Math.abs(local.x) < 1.11 + margin && local.z > -0.45 && local.z < 5.85 + margin)
+        return { pier, local }
+    }
+  }
+  walkable(p: Point) {
+    return dryLand(p.x, p.z) || !!this.onPier(p)
   }
 
   private block(x: number, z: number, w: number, d: number, yaw = 0, wall = false) {
@@ -183,7 +221,7 @@ export class World {
     )
   }
   free(p: Point, r = 0.38) {
-    if (!dryLand(p.x, p.z)) return false
+    if (!this.walkable(p)) return false
     for (const b of this.solids.at(p.x, p.z)) if (collide(p, r, b)) return false
     return true
   }
@@ -193,9 +231,19 @@ export class World {
     p.x += dx
     p.z += dz
     for (const b of this.solids.at(p.x, p.z)) collide(p, r, b, true)
-    if (!dryLand(p.x, p.z)) {
-      p.x = oldX
-      p.z = oldZ
+    if (!this.walkable(p)) {
+      // Project diagonal movement onto the pier edge so the player can walk
+      // along it even when it does not line up with WASD.
+      const hit = this.onPier(p, 0.42)
+      if (hit && this.onPier({ x: oldX, z: oldZ })) {
+        const { pier, local } = hit
+        const v = turn(clamp(local.x, -1.1, 1.1), Math.min(local.z, 5.84), pier.yaw)
+        p.x = pier.x + v.x
+        p.z = pier.z + v.z
+      } else {
+        p.x = oldX
+        p.z = oldZ
+      }
     }
   }
   pathClear(a: Point, b: Point, r = 0.3, onlyWall = false) {
@@ -204,6 +252,7 @@ export class World {
     for (let i = 1; i < n; i++) {
       p.x += (b.x - a.x) / n
       p.z += (b.z - a.z) / n
+      if (!onlyWall && !this.walkable(p)) return false
       for (const o of this.solids.at(p.x, p.z)) if ((!onlyWall || o.wall) && collide(p, r, o)) return false
     }
     return true
