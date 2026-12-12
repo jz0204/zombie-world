@@ -64,6 +64,12 @@ npm run preview
 - 默认使用 WebGL 2。浏览器未提供硬件加速时，游戏可用软件光栅化绘制同一套场景和人物。需要排查渲染时可在网址后附加 `?render=cpu` 或 `?render=webgl`。
 - `src/game` 保存世界、模拟和寻路逻辑，`src/render` 生成模型和场景，`src/ui` 绘制界面和地图。声音由 Web Audio 实时合成。
 
+## 在 Vercel 发布
+
+在 Vercel 导入 GitHub 仓库 `jz0204/zombie-world`，项目根目录选仓库根目录，生产分支选 `main`。首次连接后，推送到 `main` 会触发生产部署。项目无需数据库或环境变量。
+
+`vercel.json` 指定 Vite 构建，测试通过后发布 `dist`。访问站点首页即可游玩，`/Pinefall.html` 为独立单文件版。请使用固定的生产域名游玩，临时预览域名的浏览器存档与生产站点分开。
+
 ## 素材与许可
 
 建筑、植被、车辆、人物和场景由项目代码生成。头像和物品图集在 `public/supplies.png`。Three.js 使用 MIT 许可，Barlow Condensed 字体使用 SIL Open Font License 1.1。构建会将第三方许可写入 `dist/credits.txt` 并嵌入单文件版。
